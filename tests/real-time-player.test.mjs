@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fitVideo, initRealTimePlayers } from "../assets/real-time-player.js";
+import { UI_TEXTS } from "../assets/source-notices.js";
 
 // A browser DOM/media boundary is unavailable in Node. Keep this double small:
 // network/codec playback is verified separately in the browser, never simulated here.
@@ -222,5 +223,58 @@ for (const errorCode of [2, 4]) {
       video.dispatchEvent(new Event(event));
       assert.equal(status.textContent, errorMessage);
     }
+  });
+}
+
+const FALLBACK = " Use the original source link to open or download the recording.";
+
+// A rejected play() that is neither an abort nor a browser autoplay denial is a source failure.
+function rejectingPage(error, mediaError = null) {
+  const ui = page();
+  const create = ui.document.createElement;
+  ui.document.createElement = (tag) => {
+    const element = create(tag);
+    if (tag === "video") element.play = () => { element.error = mediaError; return Promise.reject(error); };
+    return element;
+  };
+  initRealTimePlayers(ui.document);
+  return ui;
+}
+
+for (const [mediaError, key] of [[null, "rtSourceUnknown"], [{ code: 2 }, "rtSourceNetwork"], [{ code: 4 }, "rtSourceUnsupported"]]) {
+  test(`a non-NotAllowed play() rejection with media error ${mediaError?.code ?? "null"} reports ${key} and keeps the source link`, async () => {
+    const ui = rejectingPage(Object.assign(new Error("unsupported"), { name: "NotSupportedError" }), mediaError);
+    const wrapper = ui.wrappers[0];
+    wrapper.querySelector(".rt-player__activate").click();
+    await new Promise(setImmediate);
+    assert.equal(wrapper.querySelector(".rt-player__status").textContent, UI_TEXTS[key] + FALLBACK);
+    assert.equal(wrapper.querySelector(".rt-player__play").disabled, true);
+    assert.equal(wrapper.querySelector(".rt-player__seek").disabled, true);
+    assert.equal(wrapper.querySelector(".rt-player__mute").disabled, true);
+    assert.equal(wrapper.querySelector(".rt-player__source").hidden, false);
+    assert.equal(wrapper.querySelector(".rt-player__source").href, "https://example.test/original-0.MOV");
+  });
+}
+
+test("an aborted play() request leaves the loading status untouched", async () => {
+  const ui = rejectingPage(Object.assign(new Error("aborted"), { name: "AbortError" }));
+  const wrapper = ui.wrappers[0];
+  wrapper.querySelector(".rt-player__activate").click();
+  await new Promise(setImmediate);
+  assert.equal(wrapper.querySelector(".rt-player__status").textContent, "Loading original source…");
+  assert.equal(wrapper.querySelector(".rt-player__play").disabled, false);
+});
+
+for (const [code, key] of [[2, "rtSourceNetwork"], [3, "rtSourceDecode"], [4, "rtSourceUnsupported"], [null, "rtSourceUnknown"]]) {
+  test(`a media error event with code ${code} shows exactly ${key} plus the source-link fallback`, () => {
+    const ui = page();
+    initRealTimePlayers(ui.document);
+    const wrapper = ui.wrappers[0];
+    wrapper.querySelector(".rt-player__activate").click();
+    const video = wrapper.querySelector("video");
+    video.error = code === null ? null : { code };
+    video.dispatchEvent(new Event("error"));
+    assert.equal(wrapper.querySelector(".rt-player__status").textContent, UI_TEXTS[key] + FALLBACK);
+    assert.equal(wrapper.querySelector(".rt-player__play").disabled, true);
   });
 }

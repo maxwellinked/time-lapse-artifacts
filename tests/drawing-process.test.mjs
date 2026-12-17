@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createHash} from 'node:crypto';
 import {buildDrawingProcessPage} from '../tools/build-drawing-process.mjs';
+import {renderNoticeBlock, stripNoticeBlock} from '../assets/source-notices.js';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const sourceRevision = 'a'.repeat(40), derivedRevision = 'b'.repeat(40);
@@ -90,4 +91,42 @@ test('rejects unsafe derivative paths and duplicate media declarations',()=>{
     const m=JSON.parse(inputs.files['manifest.json']);Object.assign(m.files.find(f=>f.path==='derivatives.json'),inputs.receipt.inputs['derivatives.json']);rebound(inputs,'manifest.json',JSON.stringify(m));
     assert.throws(()=>buildDrawingProcessPage(inputs),/derivative path|duplicate/i);
   }
+});
+test('notices insert directly after the single main landmark and leave the default output unchanged',()=>{
+  const inputs=fixture();
+  updatedTemplate(inputs,inputs.files['presentation.html'].toString().replace('<h1>','<main id="main"><h1>').replace('</body>','</main></body>'));
+  const plain=buildDrawingProcessPage(inputs);
+  assert.equal(buildDrawingProcessPage({...inputs,notices:null}),plain);
+  const kinds=['historical-source','historical-derived','gated-access'];
+  const page=buildDrawingProcessPage({...inputs,notices:kinds});
+  assert.equal(page,plain.replace('<main id="main">',()=>'<main id="main">'+renderNoticeBlock(kinds)));
+  assert.equal(stripNoticeBlock(page),plain);
+});
+test('notices require exactly one main landmark',()=>{
+  const kinds=['historical-source','gated-access'];
+  const none=fixture();
+  assert.throws(()=>buildDrawingProcessPage({...none,notices:kinds}),/main id="main"/);
+  const two=fixture();
+  updatedTemplate(two,two.files['presentation.html'].toString().replace('<h1>','<main id="main"><h1>').replace('</body>','<main id="main"></main></main></body>'));
+  assert.throws(()=>buildDrawingProcessPage({...two,notices:kinds}),/main id="main"/);
+  assert.doesNotThrow(()=>buildDrawingProcessPage({...two,notices:null}));
+});
+test('notices are placed after the main landmark when the current availability receipt also applies',()=>{
+  const inputs=fixture();
+  updatedTemplate(inputs,inputs.files['presentation.html'].toString()
+    .replace('<h1>','<main id="main"><h1>').replace('</body>','      <ul class="source-links"></ul></main></body>'));
+  const confirmation={path:'Work_Identity/Confirmations/2026-11-13-two-reference-drawings.json',sha256:'c'.repeat(64)};
+  inputs.currentProjection={
+    schemaVersion:4,contract:'confirmed_mixed_reference_append_v1',sourceRepository,sourceRevision:'d'.repeat(40),
+    addedRecordingCount:74,confirmation,appendDefinition:{sourceBaseRevision:sourceRevision,confirmation},
+    admission:{confirmedRecordings:74,originalPayloadCount:138,sourcePhotoContainers:{count:64},
+      mediaRevision:'e'.repeat(40),metadataRevision:'f'.repeat(40),
+      verification:'pinned_git_objects_and_published_observation_receipts'},
+  };
+  const plain=buildDrawingProcessPage(inputs);
+  assert.match(plain,/The first publication of this example/);
+  const kinds=['gated-access'];
+  const page=buildDrawingProcessPage({...inputs,notices:kinds});
+  assert.equal(stripNoticeBlock(page),plain);
+  assert.ok(page.includes('<main id="main">'+renderNoticeBlock(kinds)));
 });

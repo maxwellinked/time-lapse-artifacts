@@ -1,18 +1,42 @@
 import { deriveRecordingSequences } from "../assets/record-sequences.js";
 import {validateSelectedFrontAssets} from "./validate-selected-fronts.mjs";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { validateRecordsPayload } from "../assets/data-loader.js";
+import { composeArchive } from "../assets/archive-layers.js";
+import { validateCurrentRecordsPayload, validateRecordsPayload } from "../assets/data-loader.js";
 import { getDisplayReference } from "../assets/reference-policy.js";
 import { referencePreviewPath, SHARED_REFERENCE_PREVIEWS } from "../assets/reference-preview-paths.js";
+import { CURRENT_SOURCE, renderNoticeBlock } from "../assets/source-notices.js";
+import { STATIC_NOTICE_PAGES, staticNoticeProblems } from "./apply-static-notices.mjs";
+import { CURRENT_RECORDS_PATH, V2_1_1_PIN, checkCurrentIndex } from "./build-current-index.mjs";
 import { buildClarificationPage } from "./build-photograph-clarifications.mjs";
-import { createValidationServer, hasRequiredSourceLinks } from "./validation-helpers.mjs";
+import {
+  ANCHOR_STATUS_PATH,
+  FROZEN_ANCHOR_MANIFEST_PATH,
+  FROZEN_PREVIEW_MANIFEST_PATH,
+  PREVIEW_STATUS_PATH,
+  validateAnchorStatus,
+  validatePreviewStatus,
+} from "./current-media.mjs";
+import {
+  createValidationServer,
+  currentMediaFileProblems,
+  gatedNoticeProblems,
+  gitBlobOid,
+  hasRequiredSourceLinks,
+  pageNoticeProblems,
+  pendingMediaMessage,
+  staticTextProblems,
+} from "./validation-helpers.mjs";
 import { buildRealTimeProjection, buildRealTimePage, loadRealTimePresentation } from "./build-real-time-recordings.mjs";
 import {buildDrawingProcessPage, loadDrawingProcessInputs} from "./build-drawing-process.mjs";
+import { pageNotices } from "./page-notices.mjs";
 import { isCompletePreview } from "./preview-media.mjs";
+import { loadRegistry, validateRegistry } from "./projection-registry.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 validateSelectedFrontAssets(root);
@@ -36,13 +60,36 @@ const requiredFiles = [
   ".github/workflows/generate-previews.yml",
   ".github/workflows/validate-site.yml",
   ".nojekyll",
+  "data/projections.json",
+  "data/current/records.json",
+  "data/current/source-receipt.json",
+  "assets/source-notices.js",
+  "assets/archive-layers.js",
+  "previews/current-manifest.json",
+  "assets/record-anchors/current-manifest.json",
 ];
 
 for (const path of requiredFiles) readFileSync(join(root, path));
 
+// V1, V2, V11: every projection keeps its own pin and file bindings, the frozen
+// historical roots equal the freeze base (only allowed additions are new), and
+// the browser constants in assets/source-notices.js equal the registry.
+const registry = loadRegistry(root);
+const registryResult = validateRegistry(root, registry);
+const freezeBase = registry.freeze.base;
+function freezeBaseText(path) {
+  try {
+    return execFileSync("git", ["show", `${freezeBase}:${path}`], {
+      cwd: root, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024,
+    }).toString("utf8");
+  } catch {
+    throw new Error(`Freeze base ${freezeBase} does not provide ${path}; fetch full history`);
+  }
+}
+
 const html = readFileSync(join(root, "index.html"), "utf8");
 if (!html.includes('href="drawing-process.html"') ||
-    readFileSync(join(root, "drawing-process.html"), "utf8") !== buildDrawingProcessPage(loadDrawingProcessInputs())) {
+    readFileSync(join(root, "drawing-process.html"), "utf8") !== buildDrawingProcessPage({...loadDrawingProcessInputs(), notices: pageNotices("drawing-process.html")})) {
   throw new Error("Drawing-process example is missing, unreachable or differs from its pinned source template");
 }
 const css = readFileSync(join(root, "assets/style.css"), "utf8");
@@ -51,9 +98,81 @@ const dataLoader = readFileSync(join(root, "assets/data-loader.js"), "utf8");
 const recordSequences = readFileSync(join(root, "assets/record-sequences.js"), "utf8");
 const payload = JSON.parse(readFileSync(join(root, "data/records.json"), "utf8"));
 validateRecordsPayload(payload);
+
+// V3: the current layer follows Hugging Face v2.1.1. This offline check verifies
+// the source receipt against the pinned croissant hashes, the structure and row
+// rules of data/current/records.json and both media-status files. It does not
+// reproduce the bytes of records.json from the gated inputs; that needs them
+// (node tools/build-current-index.mjs --check --inputs DIR, or the token-backed CI job).
+const currentIndexCheck = checkCurrentIndex(root, V2_1_1_PIN);
+const currentPayload = JSON.parse(readFileSync(join(root, CURRENT_RECORDS_PATH), "utf8"));
+validateCurrentRecordsPayload(currentPayload);
+if (currentPayload.sourceRevision !== registry.current.revision || registry.current.revision !== CURRENT_SOURCE.revision ||
+    currentPayload.sourceTag !== registry.current.tag || currentIndexCheck.records !== currentPayload.records.length) {
+  throw new Error("Current recording index is not pinned to the registry's current Hugging Face revision");
+}
+const invalidCurrent = currentPayload.records.filter(
+  (record) =>
+    !record.recordId ||
+    !record.filename ||
+    !record.date ||
+    !record.videoUrl.startsWith(
+      `https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/resolve/${currentPayload.sourceRevision}/`,
+    ),
+);
+if (invalidCurrent.length) throw new Error(`${invalidCurrent.length} current records failed source validation`);
+
+// V4: the historical layer keeps the exact bytes bound by the frozen
+// physical-references projection (sha256, size and git blob id).
+const HISTORICAL_RECORDS_BINDING = Object.freeze({
+  path: "data/records.json",
+  bytes: 1420733,
+  sha256: "c8055a6595be15006e45a324eaea47d6b38884b0a2fab88d022f8ed3ae014caa",
+  gitBlobOid: "fd1e02c9d37c12b3c5133d9d1bcfe164a7332a97",
+});
+const historicalRecordBytes = readFileSync(join(root, HISTORICAL_RECORDS_BINDING.path));
+const historicalRecordBinding = JSON.parse(readFileSync(join(root, "data/physical-references.json"), "utf8")).currentRecords;
+if (Object.entries(HISTORICAL_RECORDS_BINDING).some(([key, value]) => historicalRecordBinding?.[key] !== value) ||
+    historicalRecordBytes.length !== HISTORICAL_RECORDS_BINDING.bytes ||
+    createHash("sha256").update(historicalRecordBytes).digest("hex") !== HISTORICAL_RECORDS_BINDING.sha256 ||
+    gitBlobOid(historicalRecordBytes) !== HISTORICAL_RECORDS_BINDING.gitBlobOid) {
+  throw new Error("data/records.json differs from its frozen historical binding in data/physical-references.json");
+}
+
 const insertionPath = join(root, "data/sequence-insertions.json");
 const insertions = existsSync(insertionPath) ? JSON.parse(readFileSync(insertionPath, "utf8")) : null;
 deriveRecordingSequences(payload.records, insertions, payload.sourceRevision);
+
+// V5: the browser publishes one merged snapshot: every current record plus the
+// historical records absent from the current index. composeArchive throws when a
+// historical sequence group straddles the two layers (K10).
+const previewStatus = JSON.parse(readFileSync(join(root, PREVIEW_STATUS_PATH), "utf8"));
+const anchorStatus = JSON.parse(readFileSync(join(root, ANCHOR_STATUS_PATH), "utf8"));
+// V6 (structure): each current media-status file partitions the current records
+// into inherited, generated and pending, bound to the frozen manifests it inherits.
+validatePreviewStatus(previewStatus, {
+  current: currentPayload,
+  frozenManifestBytes: readFileSync(join(root, FROZEN_PREVIEW_MANIFEST_PATH)),
+});
+validateAnchorStatus(anchorStatus, {
+  current: currentPayload,
+  previewStatus,
+  frozenAnchorManifestBytes: readFileSync(join(root, FROZEN_ANCHOR_MANIFEST_PATH)),
+});
+const archive = composeArchive({ historical: payload, historicalProjection: insertions, current: currentPayload, previewStatus });
+const currentIds = new Set(currentPayload.records.map((record) => record.recordId));
+const historicalOnlyCount = payload.records.filter((record) => !currentIds.has(record.recordId)).length;
+const archiveLayers = [...archive.layers.values()];
+if (archive.counts.current !== currentPayload.records.length || archive.counts.historicalOnly !== historicalOnlyCount ||
+    archive.counts.merged !== currentPayload.records.length + historicalOnlyCount ||
+    archive.records.length !== archive.counts.merged ||
+    new Set(archive.records.map((record) => record.recordId)).size !== archive.records.length ||
+    archive.layers.size !== archive.records.length ||
+    archiveLayers.filter((layer) => layer === "historical").length !== historicalOnlyCount ||
+    archiveLayers.filter((layer) => layer === "current").length !== currentPayload.records.length ||
+    JSON.stringify([...archive.pendingMedia].sort()) !== JSON.stringify(Object.keys(previewStatus.pending ?? {}).sort())) {
+  throw new Error("Layered browse composition differs from the current and historical indexes");
+}
 
 const realTime = buildRealTimeProjection(payload, {
   manifest: JSON.parse(readFileSync(join(root, "data/real-time-source/manifest.json"), "utf8")),
@@ -61,8 +180,8 @@ const realTime = buildRealTimeProjection(payload, {
   sums: readFileSync(join(root, "data/real-time-source/SHA256SUMS")),
 });
 if (readFileSync(join(root, "data/real-time-recordings.json"), "utf8") !== JSON.stringify(realTime, null, 2) + "\n" ||
-    readFileSync(join(root, "real-time-recordings.html"), "utf8") !== buildRealTimePage(realTime, payload) ||
-    readFileSync(join(root, "real-time-viewing.html"), "utf8") !== buildRealTimePage(realTime, payload, loadRealTimePresentation(realTime,payload)) ||
+    readFileSync(join(root, "real-time-recordings.html"), "utf8") !== buildRealTimePage(realTime, payload, null, pageNotices("real-time-recordings.html")) ||
+    readFileSync(join(root, "real-time-viewing.html"), "utf8") !== buildRealTimePage(realTime, payload, loadRealTimePresentation(realTime,payload), pageNotices("real-time-viewing.html")) ||
     !html.includes('href="real-time-recordings.html"') || !html.includes('id="dialog-related-recordings"')) {
   throw new Error("Real-time metadata or its public access page is missing, stale or unreachable");
 }
@@ -72,9 +191,39 @@ if (readFileSync(join(root, "data/real-time-recordings.json"), "utf8") !== JSON.
 const references = JSON.parse(readFileSync(join(root, "data/physical-references.json"), "utf8"));
 const linkEvidence = JSON.parse(readFileSync(join(root, "data/reference-link-evidence.json"), "utf8"));
 if (!html.includes('href="photograph-clarifications.html"') ||
-    readFileSync(join(root, "photograph-clarifications.html"), "utf8") !== buildClarificationPage(payload, references, linkEvidence)) {
+    readFileSync(join(root, "photograph-clarifications.html"), "utf8") !== buildClarificationPage(payload, references, linkEvidence, pageNotices("photograph-clarifications.html"))) {
   throw new Error("Photograph clarification list is missing, unreachable or stale");
 }
+
+// V8: every page carries exactly the notices data/projections.json lists for it.
+// Removing the notice block from a historical or pinned page restores its
+// freeze-base bytes; the three hand-written pages hold the block at its anchor.
+const pageTexts = new Map();
+const pageProblems = [];
+for (const [page, entry] of Object.entries(registry.pages)) {
+  const text = readFileSync(join(root, page), "utf8");
+  pageTexts.set(page, text);
+  const base = entry.stripToFreezeBase ? freezeBaseText(page) : null;
+  const problems = pageNoticeProblems(page, text, entry, base);
+  // The builders' pages are compared with their builders above; the hand-written
+  // pages must also hold the block directly after their anchor (spec 4.4).
+  if (!problems.length && base !== null && Object.hasOwn(STATIC_NOTICE_PAGES, page)) {
+    problems.push(...staticNoticeProblems(page, text, base, renderNoticeBlock(entry.notices), STATIC_NOTICE_PAGES[page]));
+  }
+  pageProblems.push(...problems);
+}
+if (pageProblems.length) throw new Error(`Source notices differ from data/projections.json:\n${pageProblems.join("\n")}`);
+
+// V9: any page at the root or in inspection/ that links a main-dataset file
+// (resolve, blob or raw) carries the gated-access notice.
+const htmlPages = [
+  ...readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
+    .map((entry) => entry.name),
+  ...readdirSync(join(root, "inspection"), { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
+    .map((entry) => `inspection/${entry.name}`),
+];
+const gatedProblems = gatedNoticeProblems(htmlPages.map((page) => [page, pageTexts.get(page) ?? readFileSync(join(root, page), "utf8")]));
+if (gatedProblems.length) throw new Error(gatedProblems.join("\n"));
 if (linkEvidence.schemaVersion !== 1 || linkEvidence.sourceRevision !== references.sourceRevision ||
     linkEvidence.lookupSha256 !== createHash("sha256").update(readFileSync(join(root, "data/physical-references.json"))).digest("hex")) {
   throw new Error("Qualified-link evidence snapshot mismatch");
@@ -184,7 +333,7 @@ if (/CC BY 4\.0/i.test(html)) {
   throw new Error("Dataset license notice is missing the NonCommercial restriction");
 }
 if (
-  !app.includes('from "./data-loader.js?v=20261025-canonical-metadata"') ||
+  !app.includes('from "./data-loader.js?v=20261217-hf-v2.1.1"') ||
   !app.includes('from "./record-sequences.js?v=20261030-sequence-insertions"') ||
   !app.includes("loadRecords(DATA_URL)") ||
   !html.includes('id="retry-data"') ||
@@ -194,6 +343,22 @@ if (
 ) {
   throw new Error("Resilient recording-index loading is missing");
 }
+
+// V10 (ADDENDUM A3, A4): superseded browser texts stay removed, the layered
+// behaviour stays wired, and every importer of assets/source-notices.js uses its
+// single URL token. Every browser script in assets/ and inspection/ and every
+// page is scanned.
+const staticTexts = Object.fromEntries(htmlPages.map((page) => [page, pageTexts.get(page) ?? readFileSync(join(root, page), "utf8")]));
+for (const directory of ["assets", "inspection"]) {
+  for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".js")) {
+      staticTexts[`${directory}/${entry.name}`] = readFileSync(join(root, directory, entry.name), "utf8");
+    }
+  }
+}
+const staticProblems = staticTextProblems(staticTexts);
+if (staticProblems.length) throw new Error(`Gated-access texts or layered loading are out of date:\n${staticProblems.join("\n")}`);
+
 if (
   !html.includes('class="record-part"') ||
   !recordSequences.includes("deriveRecordingSequences") ||
@@ -317,7 +482,11 @@ if (recordAnchorManifest.schemaVersion !== 1 || recordAnchorManifest.sourceRevis
     typeof recordAnchorProcessing?.ffmpegVersion !== "string" || !recordAnchorProcessing.ffmpegVersion.trim()) {
   throw new Error("Recording anchor manifest has an invalid snapshot, coverage or processing contract");
 }
-const expectedRecordAnchorFiles = new Set(payload.records.map(({ recordId }) => `${recordId}.webp`));
+// V7: the frozen historical anchors plus the generated current anchors.
+const expectedRecordAnchorFiles = new Set([
+  ...payload.records.map(({ recordId }) => `${recordId}.webp`),
+  ...Object.keys(anchorStatus.generated).map((recordId) => `${recordId}.webp`),
+]);
 const unexpectedRecordAnchors = readdirSync(recordAnchorDirectory)
   .filter((name) => /\.webp$/i.test(name) && !expectedRecordAnchorFiles.has(name));
 if (unexpectedRecordAnchors.length) throw new Error(`Unexpected recording anchors: ${unexpectedRecordAnchors.join(", ")}`);
@@ -343,6 +512,13 @@ for (const record of payload.records) {
   recordAnchorBytes += bytes.length;
 }
 if (recordAnchorBytes > 2 * 1024 * 1024) throw new Error("Recording anchors exceed the 2 MiB total transfer limit");
+// V6 (files): every generated current preview and anchor exists with the hashes
+// its status entry records; a pending record has no preview or anchor file.
+const currentMedia = currentMediaFileProblems({ root, current: currentPayload, previewStatus, anchorStatus });
+if (currentMedia.problems.length) throw new Error(currentMedia.problems.join("\n"));
+if (recordAnchorBytes + currentMedia.generatedAnchorBytes > 2 * 1024 * 1024) {
+  throw new Error("Recording anchors exceed the 2 MiB total transfer limit");
+}
 if (/bd5a3c|a54831|brown|rust/i.test(css)) {
   throw new Error("Warm brown accent remains in the stylesheet");
 }
@@ -362,7 +538,8 @@ const previewDirectory = join(root, "previews");
 let previewFilenames = [];
 let previewManifest = null;
 try {
-  const recordsById = new Map(payload.records.map((record) => [record.recordId, record]));
+  // V7: from the merged list, so generated current previews are checked against their own record.
+  const recordsById = new Map(archive.records.map((record) => [record.recordId, record]));
   previewFilenames = readdirSync(previewDirectory).filter(
     (name) =>
       /^tla-[a-f0-9]+\.mp4$/.test(name) &&
@@ -374,8 +551,15 @@ try {
   previewManifest = null;
 }
 
+const historicalPreviewNames = new Set(payload.records.map((record) => `${record.recordId}.mp4`));
+
 if (process.env.REQUIRE_PREVIEWS === "1") {
-  const expected = new Set(payload.records.map((record) => `${record.recordId}.mp4`));
+  // V7: the frozen manifest still describes the historical pack exactly; the
+  // committed previews are the historical pack plus the generated current previews.
+  const expected = new Set([
+    ...historicalPreviewNames,
+    ...Object.keys(previewStatus.generated).map((recordId) => `${recordId}.mp4`),
+  ]);
   const missing = [...expected].filter((name) => !previewFilenames.includes(name));
   const unexpected = previewFilenames.filter((name) => !expected.has(name));
   const manifestMatches =
@@ -384,6 +568,12 @@ if (process.env.REQUIRE_PREVIEWS === "1") {
     throw new Error(
       `Preview pack mismatch: ${missing.length} missing, ${unexpected.length} unexpected, manifest ${manifestMatches ? "valid" : "invalid"}`,
     );
+  }
+  // With REQUIRE_NO_PENDING=1 as well (an access-approved build), no current
+  // record may still wait for its preview or record anchor.
+  if (process.env.REQUIRE_NO_PENDING === "1") {
+    const pending = pendingMediaMessage(previewStatus, anchorStatus);
+    if (pending) throw new Error(pending);
   }
 }
 
@@ -401,6 +591,11 @@ for (const path of [
   "/assets/reference-policy.js",
   "/assets/record-sequences.js",
   "/data/records.json",
+  // V13: resources of the layered browser.
+  "/data/current/records.json",
+  "/assets/archive-layers.js",
+  "/assets/source-notices.js",
+  "/previews/current-manifest.json",
 ]) {
   const response = await fetch(`${origin}${path}`);
   if (!response.ok) throw new Error(`${path} returned ${response.status}`);
@@ -416,7 +611,8 @@ console.log(
       status: "valid",
       records: payload.records.length,
       unknownFinishTimes: payload.records.filter((record) => !record.time).length,
-      previews: previewFilenames.length,
+      // Historical keys keep their historical meaning; the current layer is reported below.
+      previews: previewFilenames.filter((name) => historicalPreviewNames.has(name)).length,
       recordAnchors: Object.keys(recordAnchorManifest.records).length,
       recordAnchorBytes,
       heroAnchorBytes: anchorBytes,
@@ -425,6 +621,19 @@ console.log(
       displayedDrawingPhotographs: new Set(displayedReferences.map((image) => image.sha256)).size,
       previewMode: "deterministic-motion-clips",
       sourceRevision: payload.sourceRevision,
+      // V14: the current layer, the merged browse list and the projection registry.
+      current: {
+        records: currentPayload.records.length,
+        sourceRevision: currentPayload.sourceRevision,
+        inheritedPreviews: previewStatus.inherited.length,
+        generatedPreviews: Object.keys(previewStatus.generated).length,
+        pendingPreviews: Object.keys(previewStatus.pending).length,
+        indexCheck: `${currentIndexCheck.mode}: source receipt and index structure; ` +
+          (currentIndexCheck.mode === "full" ? "bytes reproduced" : "byte reproduction not performed"),
+      },
+      historicalOnly: archive.counts.historicalOnly,
+      merged: archive.counts.merged,
+      registry: { projections: registryResult.projections, frozenPaths: registryResult.frozenPaths },
     },
     null,
     2,

@@ -1,6 +1,8 @@
 import {createHash} from 'node:crypto';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {renderNoticeBlock} from '../assets/source-notices.js';
+import {pageNotices} from './page-notices.mjs';
 
 export const SOURCE_REPOSITORY = 'maxwellinked/time-lapse-artifacts';
 export const DERIVED_REPOSITORY = 'maxwellinked/time-lapse-artifacts-derived';
@@ -8,6 +10,8 @@ export const NOTE_PATH = 'docs/notes/drawing-process-2026-11-13';
 export const DERIVED_PATH = 'Drawing_Process/2026-11-13/';
 const ROOT = new URL('../', import.meta.url);
 const INPUT_NAMES = ['presentation.html','derivatives.json','manifest.json'];
+const PAGE = 'drawing-process.html';
+const NOTICE_ANCHOR = '<main id="main">';
 const REFERENCE_CONFIRMATION = 'Work_Identity/Confirmations/2026-11-13-two-reference-drawings.json';
 const REFERENCE_PACKET = 'Standard_Time_Lapses/Provenance/2026-11-13/README.md';
 const HASH = /^[a-f0-9]{64}$/;
@@ -17,7 +21,16 @@ const require = (value, message) => {if (!value) throw new Error(message);};
 const safePath = value => typeof value === 'string' && value.length > 0 && !value.startsWith('/') &&
   !value.includes('\\') && !value.includes(':') && value.split('/').every(p => p && p !== '.' && p !== '..');
 
-export function buildDrawingProcessPage({receipt,files,currentProjection}) {
+// Inserts the rendered source-notice block directly after <main id="main">,
+// which must occur once. Without notices the page bytes are unchanged.
+function withNotices(html, notices) {
+  if (notices == null) return html;
+  const block = renderNoticeBlock(notices), parts = html.split(NOTICE_ANCHOR);
+  require(parts.length === 2, `Missing or duplicate ${NOTICE_ANCHOR} for the drawing-process source notices`);
+  return parts[0] + NOTICE_ANCHOR + block + parts[1];
+}
+
+export function buildDrawingProcessPage({receipt,files,currentProjection,notices = null}) {
   require(receipt?.schema === 'drawing-process-browser-source/v1' &&
     receipt.sourceRepository === SOURCE_REPOSITORY && receipt.derivedRepository === DERIVED_REPOSITORY &&
     receipt.notePath === NOTE_PATH, 'Unsupported drawing-process source receipt');
@@ -77,7 +90,7 @@ export function buildDrawingProcessPage({receipt,files,currentProjection}) {
   }
   const html = template.replaceAll('__SOURCE_REVISION__',receipt.sourceRevision)
     .replaceAll('__DERIVED_REVISION__',receipt.derivedRevision);
-  if (currentProjection?.confirmation?.path !== REFERENCE_CONFIRMATION) return html;
+  if (currentProjection?.confirmation?.path !== REFERENCE_CONFIRMATION) return withNotices(html, notices);
 
   const {admission, appendDefinition, confirmation, sourceRevision} = currentProjection;
   require(currentProjection.schemaVersion === 4 && currentProjection.contract === 'confirmed_mixed_reference_append_v1' &&
@@ -94,7 +107,7 @@ export function buildDrawingProcessPage({receipt,files,currentProjection}) {
   const marker = '      <ul class="source-links">';
   require(html.split(marker).length === 2, 'Missing or duplicate source links in drawing-process template');
   const availability = `      <p>The first publication of this example contained excerpts and previews. The <a href="${sourcePrefix}blob/${sourceRevision}/${REFERENCE_PACKET}">source release for the two reference drawings</a> indexes 74 original recordings and 64 original photograph containers.</p>\n`;
-  return html.replace(marker, availability + marker);
+  return withNotices(html.replace(marker, availability + marker), notices);
 }
 
 function loadCurrentProjection(root) {
@@ -128,13 +141,13 @@ async function sync(revision) {
     derivedRevision:derivatives.revision,
     scope:'Exact retained source display template and derivative declarations; original payload ingest remains separately qualified by the authoritative note.',
     inputs:Object.fromEntries(fetched.map(([name,bytes])=>[name,{bytes:bytes.length,sha256:sha256(bytes)}]))};
-  const html = buildDrawingProcessPage({receipt,files,currentProjection:loadCurrentProjection(ROOT)});
+  const html = buildDrawingProcessPage({receipt,files,currentProjection:loadCurrentProjection(ROOT),notices:pageNotices(PAGE)});
   // Validate the full fetched set before replacing any retained source bytes.
   const folder = new URL('data/drawing-process-source/',ROOT);
   mkdirSync(folder,{recursive:true});
   for (const [name,bytes] of fetched) writeFileSync(new URL(name,folder),bytes);
   writeFileSync(new URL('source.json',folder),JSON.stringify(receipt,null,2)+'\n');
-  writeFileSync(new URL('drawing-process.html',ROOT),html);
+  writeFileSync(new URL(PAGE,ROOT),html);
 }
 
 async function main() {
@@ -145,10 +158,10 @@ async function main() {
     await sync(process.argv[at+1]);
   }
   const inputs = loadDrawingProcessInputs();
-  const html = buildDrawingProcessPage(inputs);
+  const html = buildDrawingProcessPage({...inputs,notices:pageNotices(PAGE)});
   if (process.argv.includes('--check')) {
-    require(readFileSync(new URL('drawing-process.html',ROOT),'utf8') === html, 'Stale drawing-process projection');
-  } else writeFileSync(new URL('drawing-process.html',ROOT),html);
+    require(readFileSync(new URL(PAGE,ROOT),'utf8') === html, 'Stale drawing-process projection');
+  } else writeFileSync(new URL(PAGE,ROOT),html);
   console.log(JSON.stringify({status:process.argv.includes('--check')?'verified':'generated',
     sourceRevision:inputs.receipt.sourceRevision,derivedRevision:inputs.receipt.derivedRevision,
     originalMediaDownloaded:false}));

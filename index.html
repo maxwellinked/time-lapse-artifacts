@@ -27,8 +27,8 @@
       rel="canonical"
       href="https://maxwellinked.github.io/time-lapse-artifacts/"
     />
-    <link rel="stylesheet" href="assets/style.css?v=20261025-recording-metadata" />
-    <script src="assets/app.js?v=photo-selections-c8a93d435ebd-dec020ec90d9-reviewed-access&amp;native=20261110" type="module"></script>
+    <link rel="stylesheet" href="assets/style.css?v=20261217-source-notices" />
+    <script src="assets/app.js?v=photo-selections-c8a93d435ebd-dec020ec90d9-reviewed-access&amp;native=20261110&amp;layers=20261217-2ec2ff325edf" type="module"></script>
   </head>
   <body>
     <a class="skip-link" href="#recordings">Skip to recordings</a>
@@ -113,7 +113,7 @@
             <video muted playsinline preload="none" aria-hidden="true"></video>
             <div class="preview-scrim"></div>
             <div class="hero-media-copy">
-              <span class="eyebrow">Newest Standard recording</span>
+              <span class="eyebrow">Newest Standard recording with a public preview</span>
               <strong id="featured-date">Loading…</strong>
               <span class="load-state">Loading live preview</span>
             </div>
@@ -146,6 +146,10 @@
           Photographs are published for part of the archive.
           <a href="?photograph=with#recordings">Browse recordings with photographs →</a>
         </p>
+
+        <p class="source-notice" data-notice="current-index">Recording metadata follows Hugging Face release v2.1.1 (commit 2ec2ff325edffc171e942148c8123b00940f7a32).</p>
+        <p class="source-notice" data-notice="historical-views">Photograph, real-time, sequence-insertion and drawing-process views are historical projections: those collections were removed from Hugging Face main at v2.0.0 on 2026-11-21 and keep their original pinned revisions here.</p>
+        <p class="source-notice" data-notice="gated-access">Original recordings, photographs and other source and derived files on Hugging Face require approved Hugging Face access. Their links open only after you sign in with an account whose access request has been approved.</p>
 
         <form class="filter-panel" id="filters">
           <div class="search-field">
@@ -222,8 +226,8 @@
         <p class="footer-attribution">Tim Maxwell · Time-Lapse Artifacts</p>
         <p>
           A public browsing layer for the Standard Time Lapses collection. This site
-          does not replace the source dataset or its documentation. The dataset is
-          licensed under CC BY-NC 4.0.
+          does not replace the source dataset or its documentation.
+          Visual media are licensed under CC BY-NC 4.0; metadata files under the Creative Commons Attribution 4.0 International license; code under the MIT License.
         </p>
         <p class="construction-note">
           Active construction release. The website is a pinned index snapshot and may
@@ -242,6 +246,12 @@
           target="_blank"
           rel="noreferrer"
           >CC BY-NC 4.0 <span aria-hidden="true">↗</span></a
+        >
+        <a
+          href="https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/blob/2ec2ff325edffc171e942148c8123b00940f7a32/LICENSE"
+          target="_blank"
+          rel="noreferrer"
+          >License at v2.1.1 <span aria-hidden="true">↗</span></a
         >
         <a
           href="https://github.com/maxwellinked/time-lapse-artifacts"
@@ -265,6 +275,7 @@
               <p class="eyebrow" id="dialog-record-id">Standard Time Lapse</p>
               <p class="dialog-finish-label" id="dialog-finish-label">Documented finish</p>
               <h2 id="dialog-title">Recording</h2>
+              <p class="dialog-layer-notice" id="dialog-layer-notice"></p>
             </div>
           </div>
           <a id="dialog-source-top" target="_blank" rel="noreferrer"
@@ -276,7 +287,8 @@
           <section class="paired-media" aria-labelledby="dialog-recording-label">
             <header class="paired-media-heading">
               <h3 id="dialog-recording-label">Recording</h3>
-              <p class="paired-media-role">Motion preview · full recording available</p>
+              <p class="paired-media-role" id="dialog-media-role">Motion preview · full recording requires approved Hugging Face access</p>
+              <p class="media-notice" id="dialog-media-notice" role="status" hidden></p>
             </header>
             <p class="reference-actions"><a id="dialog-native-inspection" hidden>Inspect 21 native frames and provenance →</a></p>
             <div class="dialog-video-shell paired-media-stage">
@@ -290,6 +302,7 @@
               <video class="full-video" id="full-video" controls muted playsinline preload="none" hidden>
                 Your browser does not support HTML video.
               </video>
+              <p class="full-video-status" id="full-video-status" role="status" hidden></p>
             </div>
           </section>
           <section class="paired-media" aria-labelledby="dialog-reference-label">
@@ -297,6 +310,7 @@
               <h3 id="dialog-reference-label">Drawing reference photograph</h3>
               <p class="paired-media-role" id="dialog-reference-role">Loading reference…</p>
             </header>
+            <p class="source-notice" data-notice="historical-photographs">Historical photograph projection: removed from Hugging Face main at v2.0.0 on 2026-11-21 and retained at tag v1.0.0. Links keep their original pinned revisions.</p>
             <p class="reference-status" id="dialog-reference-status" role="status">Loading physical reference…</p>
             <div class="reference-stage paired-media-stage" id="dialog-reference-stage" hidden></div>
             <div class="reference-actions">
@@ -327,6 +341,7 @@
             <p>
               The video link is pinned to the indexed Hugging Face repository revision.
             </p>
+            <p class="source-notice" data-notice="gated-access">Original recordings, photographs and other source and derived files on Hugging Face require approved Hugging Face access. Their links open only after you sign in with an account whose access request has been approved.</p>
             <div class="source-actions">
               <a id="dialog-source" target="_blank" rel="noreferrer"
                 >Open source file <span aria-hidden="true">↗</span></a
@@ -347,6 +362,7 @@
 
         <section class="related-recordings" aria-labelledby="related-recordings-title">
           <h3 id="related-recordings-title">Related real-time recordings</h3>
+          <p class="source-notice" data-notice="historical-real-time">Historical real-time projection: removed from Hugging Face main at v2.0.0 on 2026-11-21 and retained at tag v1.0.0. Links keep their original pinned revisions.</p>
           <div id="dialog-related-recordings" role="status" aria-live="polite"></div>
           <button id="retry-related-recordings" type="button" hidden>Retry related-recording lookup</button>
           <p><a href="real-time-recordings.html">Browse the real-time records and their published evidence →</a></p>
@@ -375,6 +391,7 @@
             <span class="record-identity">
               <span class="record-id"></span>
               <span class="record-part" hidden></span>
+              <span class="record-layer" hidden></span>
             </span>
             <span class="record-summary">
               <img class="record-anchor-image" alt="" aria-hidden="true" width="48" height="48" loading="lazy" decoding="async" />

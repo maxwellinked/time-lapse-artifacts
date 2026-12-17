@@ -4,6 +4,8 @@
 > The historical text below is preserved from the August 23, 2026 documentation snapshot. Its counts, schema, and workflow descriptions may be outdated.
 >
 > For current archive information, see the [Hugging Face dataset](https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts). For current field definitions, see [SCHEMA.md](https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/blob/main/SCHEMA.md).
+>
+> The snapshot below describes the Hugging Face dataset. The last section, [Browser repository files for the layered projection](#browser-repository-files-for-the-layered-projection-december-17-2026), was added on December 17, 2026. It describes files in this GitHub browser repository and is not part of the snapshot.
 
 # Repository Structure
 
@@ -97,3 +99,78 @@ Contains **128 recordings** that predate the standard acquisition protocol.
 - **SCHEMA.md** — Filename and metadata contracts
 - **Archive_Specifications.md** — Acquisition specifications and known gaps
 - **VALIDATION.md** — Validation scope and current results
+
+---
+
+## Browser repository files for the layered projection (December 17, 2026)
+
+This section is current as of December 17, 2026. It is not part of the August 23
+snapshot above. It lists the files that this GitHub browser repository added
+when it took up Hugging Face release v2.1.1 beside its frozen historical
+projections. See the [README](README.md#current-and-historical-layers-hugging-face-v211)
+and [the v2.1.1 sync record](docs/hf-v2.1.1-sync.md).
+
+### Data
+
+| Path | Contents |
+|---|---|
+| [`data/current/records.json`](data/current/records.json) | The current index: 1,388 records from Hugging Face v2.1.1 (`2ec2ff325edffc171e942148c8123b00940f7a32`), 26 fields each. Built only by `tools/build-current-index.mjs`. |
+| [`data/current/source-receipt.json`](data/current/source-receipt.json) | The repository, revision, path, size and sha256 of each Hugging Face input, with its croissant `cr:FileObject` or `computed_unpublished`. `retainedCopies` is `none`: no Hugging Face file is copied here. |
+| [`data/projections.json`](data/projections.json) | The projection registry: 12 projections with status, events, pins and per-file hashes; the freeze base, roots and allowed additions; and the notices each page carries. Built by `tools/build-projection-registry.mjs`. The browser does not load it. |
+| [`previews/current-manifest.json`](previews/current-manifest.json) | Preview status of the current layer: 1,364 `inherited`, 0 `generated`, 24 `pending`. The preview workflow updates it. |
+| [`assets/record-anchors/current-manifest.json`](assets/record-anchors/current-manifest.json) | Record-anchor status of the current layer, grouped the same way. The anchor generator updates it. |
+
+There is deliberately no `data/current/source/` directory.
+`tools/build-current-index.mjs --check` fails if one appears.
+
+### Browser modules
+
+| Path | Contents |
+|---|---|
+| [`assets/source-notices.js`](assets/source-notices.js) | The single source of every notice and source-related UI text, the current and historical pins, and the label maps for the current fields. It is a DOM-free ES module. The browser scripts import it with `?v=hf-v2.1.1-2ec2ff325edf`, and the Node builders and validator import it too. |
+| [`assets/archive-layers.js`](assets/archive-layers.js) | `composeArchive` merges the current records with the historical-only records, labels each record's layer and marks pending media. It refuses a historical sequence that spans both layers. `loadPreviewStatus` loads the preview status. |
+
+### Tools
+
+| Path | Purpose |
+|---|---|
+| [`tools/build-current-index.mjs`](tools/build-current-index.mjs) | Builds and checks the current layer. `--check` with no inputs runs offline and does not reproduce bytes; `--check --inputs <dir>` rebuilds and compares byte for byte. |
+| [`tools/current-media.mjs`](tools/current-media.mjs) | Computes and validates the two current media-status manifests. |
+| [`tools/record-index.mjs`](tools/record-index.mjs) | The shared metadata-row mapping, plus the guard that refuses to write the frozen `data/records.json` and `data/sequence-insertions.json`. |
+| [`tools/projection-registry.mjs`](tools/projection-registry.mjs) | Loads and validates the registry and runs the freeze check. |
+| [`tools/build-projection-registry.mjs`](tools/build-projection-registry.mjs) | Writes or checks `data/projections.json` (`--write` or `--check`). |
+| [`tools/page-notices.mjs`](tools/page-notices.mjs) | Looks up and renders the notices registered for each page. |
+| [`tools/apply-static-notices.mjs`](tools/apply-static-notices.mjs) | Inserts or checks the notice blocks of `drawings.html`, `inspection/index.html` and `inspection/native.html` (`--write` or `--check`). |
+| [`tools/hf-download.mjs`](tools/hf-download.mjs) | Authenticated, verified download of one gated source for preview generation. It sends the token only to `https://huggingface.co`, redacts it from messages, and keeps a file only when its sha256 and size match. |
+
+Several existing tools changed too:
+- `tools/validate.mjs` and `tools/validation-helpers.mjs` gained the layered rules.
+- `tools/generate-previews.mjs` and `tools/generate-record-anchors.mjs` gained layered mode.
+- The real-time, photograph-clarification and drawing-process builders can add notices; their output without notices is unchanged.
+- `tools/sync-records.mjs` and `tools/sync-sequence-insertions.mjs` now refuse their frozen outputs.
+- The two Python replays now read from the freeze base.
+- The workflows in `.github/workflows/` and `tools/publish-previews.sh` handle `HF_TOKEN`.
+
+### Tests and documentation
+
+New test files:
+- `tests/source-notices.test.mjs`
+- `tests/record-index.test.mjs`
+- `tests/build-current-index.test.mjs`
+- `tests/current-media.test.mjs`
+- `tests/projection-registry.test.mjs`
+- `tests/page-notices.test.mjs`
+- `tests/archive-layers.test.mjs`
+- `tests/layered-browser.test.mjs`
+- `tests/gated-error-texts.test.mjs`
+- `tests/layered-preview-generation.test.mjs`
+- `tests/validate-layered.test.mjs`
+- `tests/workflow-layered.test.mjs`
+
+[`tests/fixtures/current-index/`](tests/fixtures/current-index/) holds small
+synthetic inputs for the builder tests. They are not copies of Hugging Face
+files.
+
+[`docs/hf-v2.1.1-sync.md`](docs/hf-v2.1.1-sync.md) records the inputs and their
+hashes, the user's decisions, every projection's status and pins, the
+publication status, and the open Hugging Face follow-ups.

@@ -20,6 +20,7 @@ if (( ${#generated_previews[@]} )); then
   {
     printf '\nSHA-256 of resulting manifest:\n'
     sha256sum previews/manifest.json
+    [[ -f previews/current-manifest.json ]] && sha256sum previews/current-manifest.json
     printf '\nSHA-256 of added or modified previews from this run:\n'
     sha256sum -- "${generated_previews[@]}"
   } >> "$provenance"
