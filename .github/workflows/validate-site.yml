@@ -105,3 +105,42 @@ jobs:
                 tools.test_wall_clock_declarations.WallClockDeclarationTests.test_unsafe_or_mismatched_receipt_fails
             )
           fi
+
+  hf-access:
+    name: Hugging Face access (HF_TOKEN)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that HF_TOKEN reads both gated datasets
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::HF_TOKEN secret is required: both Hugging Face datasets are gated (manual approval). Add a read token as the repository secret HF_TOKEN."
+            exit 1
+          fi
+          status=0
+          check_file() {
+            code="$(curl -sS -o /dev/null -I -L --max-time 60 -w '%{http_code}' \
+              -H "Authorization: Bearer $HF_TOKEN" "$2" || true)"
+            echo "$1: HTTP $code"
+            if [ "$code" != "200" ]; then status=1; fi
+          }
+          basic="$(printf 'hf:%s' "$HF_TOKEN" | base64 -w0)"
+          echo "::add-mask::$basic"
+          check_git() {
+            bearer="$(git -c "http.extraHeader=Authorization: Bearer $HF_TOKEN" ls-remote "$2" 2>/dev/null | wc -l || true)"
+            basic_refs="$(git -c "http.extraHeader=Authorization: Basic $basic" ls-remote "$2" 2>/dev/null | wc -l || true)"
+            echo "$1: $bearer refs with a bearer header, $basic_refs refs with basic auth"
+            if [ "$bearer" -lt 1 ] && [ "$basic_refs" -lt 1 ]; then status=1; fi
+          }
+          check_file "source file at v2.1.1 (SCHEMA.md)" \
+            "https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/resolve/2ec2ff325edffc171e942148c8123b00940f7a32/SCHEMA.md"
+          check_file "derived file (inspection v1 manifest)" \
+            "https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts-derived/resolve/29b90be21baf6adbae1e03b3d6e2362ed028053a/artifacts/inspection-v1-2026-10-25/manifest.json"
+          check_git "source git" https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts
+          check_git "derived git" https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts-derived
+          if [ "$status" -ne 0 ]; then
+            echo "::error::HF_TOKEN is set but cannot read both gated datasets. Use a read token from an account with approved access to both."
+          fi
+          exit "$status"
