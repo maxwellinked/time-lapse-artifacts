@@ -1,6 +1,7 @@
 # Hugging Face v2.1.1 sync record
 
-Written 2026-12-17 and corrected the same day after an adversarial review.
+Written 2026-12-17, corrected the same day after an adversarial review, and
+updated after pull request #83 was merged.
 This record explains how this GitHub browser took up Hugging Face release
 v2.1.1 while every earlier projection stayed unchanged.
 
@@ -17,13 +18,13 @@ Related documentation:
 
 ## Publication status
 
-Publication status: HF source unchanged; HF derived unchanged; GitHub: the layered projection is on branch `claude/eloquent-gates-hujao6` (pushed up to `933c373` before the review corrections, which are committed on top of it), with no pull request and not merged into `main`.
+Publication status: HF source unchanged; HF derived unchanged; GitHub: the layered projection up to `933c373` is merged into `main` (pull request #83, squash commit `732a5e6`) and deployed to GitHub Pages; the review corrections and the CI fixes are on branch `claude/eloquent-gates-hujao6` only, not yet in `main`; pull request #84, opened by the previews workflow, is open and not merged.
 
 | Repository | Status when this record was last updated (2026-12-17) |
 |---|---|
 | Hugging Face source, `maxwellinked/time-lapse-artifacts` | Unchanged; nothing was written. The input files were read through an authenticated Hugging Face connector and accepted only when their sha256 matched croissant. Token-backed CI later read the same revisions with git (see [Verification](#verification)). |
 | Hugging Face derived, `maxwellinked/time-lapse-artifacts-derived` | Unchanged; nothing was written. One anonymous request confirmed that it is gated (HTTP 401). |
-| GitHub, `maxwellinked/time-lapse-artifacts` | The layered projection is on branch `claude/eloquent-gates-hujao6`. The branch was pushed up to commit `933c373266a937538b4860d2a7edce8ea5d11638` before the review corrections recorded here, which are committed on top of it. No pull request is open and the branch is not merged. `main` is still at the freeze base `7b03561c9c715d672bdbf2ace3437830da741366`. |
+| GitHub, `maxwellinked/time-lapse-artifacts` | Pull request #83 (branch `claude/eloquent-gates-hujao6` at `933c373266a937538b4860d2a7edce8ea5d11638`) was opened and squash-merged by the repository owner: `main` is at `732a5e617e1405e0f5d0a8e2e0beeabfdb1e3398`, whose tree equals `933c373`, and GitHub Pages deployed it. The freeze base stays `7b03561c9c715d672bdbf2ace3437830da741366`. The review corrections and the CI fixes were rebased onto `732a5e6` and are on the branch only; no pull request carries them yet. The merge started the previews workflow (run 49994205908), which generated the 24 pending previews and record anchors and opened pull request #84 from `automation/recording-previews-49994205908-1`; it is open and not merged. |
 
 ## Verification
 
@@ -44,12 +45,24 @@ repository secret `HF_TOKEN`:
   candidate photograph checks, the pinned replay (4 tests) and the two
   source-ledger guard tests passed.
 
-The review corrections were made after `933c373`, and no CI run has checked
-them yet. Among other things they change the bytes of
-`data/current/records.json` (three new fields) and split the source-ledger
-guard step in two. The byte check
-`node tools/build-current-index.mjs --check --inputs <dir>` passed locally on
-the corrected files, with the hash-verified inputs.
+- **CI run 50002406304, on commit `2e320f9`** (the review corrections plus the
+  fetch fix below). The `validate`, `hf-access` and `pinned-reproduction` jobs
+  passed. The corrections change the bytes of `data/current/records.json`
+  (three new fields), and the job printed the same `CHECK PASS` line for them.
+
+Four runs failed before that, all in `pinned-reproduction`, and none because of
+a data difference. Runs 49990431214 (pull request #83, `933c373`), 49994205771
+(`main` at `732a5e6`) and 50000146326 (`1209497`) stopped in the pinned replay
+with HTTP 429: the job fetched commits and trees only (`--filter=blob:none`),
+so git fetched every blob it read with its own request, and those requests
+exceeded the Hugging Face quota of 1,000 requests per 5 minutes. Run
+50001502578 (`19f1a52`) tried to fetch the 4,347 missing blobs in one request,
+and Hugging Face refused it (`fatal: expected 'packfile'`). The step that
+replaced it finds the named Hugging Face commits that no other named commit
+contains and refetches their full history without the blob filter, at most 8
+commits per request. In run 50002406304 the 44 named commits had one such tip,
+the whole history came in one 9.50 MiB request in 2 seconds, and no blob was
+left to fetch lazily. LFS content stays out of git.
 
 ## Pins and hash authority
 
@@ -294,8 +307,8 @@ not fixed or worked around in this repository.
 
 ## Remaining risks
 
-- **CI after the review corrections.** The token-backed checks passed in CI on commit `8944a3d` (see [Verification](#verification)). The review corrections made after `933c373` have run only locally so far; the next token-backed run checks them.
-- **Preview downloads.** Previews for the 24 pending records need about 38 GB of downloads, at most 2 at a time. Each download needs its size plus 1 GiB of free temporary space.
+- **`main` lacks the review corrections.** GitHub Pages serves `main` at `732a5e6`, the state before the adversarial review. The corrections (dialog rows for fields 27–29, the reworded notices, the validator and freeze-root rules, the CSS fixes) reach the site only when the branch is merged.
+- **Pull request #84.** Its CI failed on two things this branch fixes: the HTTP 429 above and eight tests that assumed the 24 records stay pending. The suite passes on this branch merged with #84 (580/580). #84 can pass once `main` has these fixes and its checks run again.
 - **Historical details on current records.** Historical photograph, real-time and native-frame details attach to current records by `recordId`. The dialog names all three as historical, and the native link reads "Inspect 21 historical native frames (pinned derived pack) →", but readers may still take them as current evidence.
 - **Unbound vocabulary.** The evidence-state vocabulary is not hash-bound (follow-up 5). The browser shows plain labels for its tokens and claims no definition beyond SCHEMA.md. `SCHEMA.md` declares the `provenance_status` and `evidence_method` columns but defines none of their tokens; the dialog shows those tokens verbatim.
 - **Page size.** Each page load fetches both indexes, about 1.4 MB historical and 3.2 MB current, plus the 49 KB preview status.
