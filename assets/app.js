@@ -3,13 +3,14 @@ import { loadSelectedFrontIndex, getSelectedFrontForRecord } from "./selected-fr
 import { loadReviewedPhotographIndex, getReviewedPhotographForRecord } from "./reviewed-photographs.js?v=20261115-reviewed-access-growth";
 import { loadCandidatePhotographIndex, getCandidatePhotographForRecord } from "./candidate-photographs.js?v=20261115-candidate-access-growth";
 import { referencePreviewPath } from "./reference-preview-paths.js?v=20261025-master-fronts";
-import { loadRecords, RecordsDataError } from "./data-loader.js?v=20261025-canonical-metadata";
+import { loadRecords, RecordsDataError, validateCurrentRecordsPayload } from "./data-loader.js?v=20261217-hf-v2.1.1";
+import { composeArchive, loadPreviewStatus } from "./archive-layers.js?v=hf-v2.1.1-2ec2ff325edf";
+import { UI_TEXTS, evidenceStateLabels, finishScopeLabel, startBasisLabel, confirmationLabel, recordingModeLabel } from "./source-notices.js?v=hf-v2.1.1-2ec2ff325edf";
 import { loadRealTimeMetadata, createRelatedRecordingsController, realTimeStatusLabel, realTimeDisplayFilename } from "./real-time-recordings.js?v=confirmed-work-c8a93d435ebd3e32f6041611102df59e09c84942";
 import { getDisplayReference, referenceExclusion, describeReferenceLink, isOwnerConfirmedDisplayDerivative } from "./reference-policy.js?v=20261110-browser-photo-scope";
 import { getPhotographDisplayRotation } from "./photograph-orientation.js?v=20261020-owner-rotation";
 import { nativeInspectionUrl } from "./native-inspection-links.js?v=20261110-native-companions";
 import {
-  deriveRecordingSequences,
   extendVisibleCount,
   getRecordingPart,
   sortRecordsForDisplay,
@@ -19,6 +20,9 @@ const DATA_URL = "data/records.json?v=confirmed-work-c8a93d435ebd3e32f6041611102
 const PAGE_SIZE = 18;
 const PREVIEW_DIRECTORY = "previews";
 const REFERENCE_URL = "data/physical-references.json?v=confirmed-work-c8a93d435ebd3e32f6041611102df59e09c84942";
+// Current layer: Hugging Face release v2.1.1. DATA_URL above stays the frozen historical layer.
+const CURRENT_DATA_URL = "data/current/records.json?v=hf-v2.1.1-2ec2ff325edffc171e942148c8123b00940f7a32";
+const PREVIEW_STATUS_URL = "previews/current-manifest.json";
 let referenceLookupPromise;
 let selectedFrontLookupPromise;
 let reviewedPhotographLookupPromise;
@@ -40,8 +44,14 @@ const state = {
   sequenceDetails: new Map(),
   visibleCount: PAGE_SIZE,
   activeRecord: null,
+  // recordData and sourceRevision stay the historical index and its pin; the
+  // photograph, real-time and sequence projections are checked against them.
   sourceRevision: null,
   recordData: null,
+  currentData: null,
+  currentRevision: null,
+  recordLayers: new Map(),
+  pendingMedia: new Set(),
 };
 
 const elements = {
@@ -72,8 +82,12 @@ const elements = {
   dialogSourceTop: document.querySelector("#dialog-source-top"),
   dialogNativeInspection: document.querySelector("#dialog-native-inspection"),
   dialogPreview: document.querySelector(".dialog-preview"),
+  dialogMediaRole: document.querySelector("#dialog-media-role"),
+  dialogLayerNotice: document.querySelector("#dialog-layer-notice"),
+  dialogMediaNotice: document.querySelector("#dialog-media-notice"),
   loadFullVideo: document.querySelector("#load-full-video"),
   fullVideo: document.querySelector("#full-video"),
+  fullVideoStatus: document.querySelector("#full-video-status"),
   previousRecord: document.querySelector("#previous-record"),
   nextRecord: document.querySelector("#next-record"),
   referenceStage: document.querySelector("#dialog-reference-stage"),
@@ -111,7 +125,7 @@ const relatedRecordings = createRelatedRecordingsController({
       return;
     }
     if (!result.records.length) {
-      elements.relatedRecordings.textContent = "No real-time relationship is listed for this record in the source snapshot.";
+      elements.relatedRecordings.textContent = UI_TEXTS.relatedNone;
       return;
     }
     for (const record of result.records) {
@@ -218,7 +232,7 @@ function preparePreview(shell, record, immediate = false) {
   if (!video) return;
 
   shell.classList.toggle("landscape", record.orientation === "landscape");
-  shell.classList.remove("is-ready", "is-error");
+  shell.classList.remove("is-ready", "is-error", "is-pending");
   shell.classList.add("is-loading");
   shell.dataset.previewGeneration = String(Number(shell.dataset.previewGeneration ?? 0) + 1);
   shell.dataset.previewUrl = `${PREVIEW_DIRECTORY}/${record.recordId}.mp4`;
@@ -237,6 +251,29 @@ function preparePreview(shell, record, immediate = false) {
 
   previewObserver.observe(shell);
   if (immediate) queuePreview(shell, true);
+}
+
+// A record whose public preview is pending has no preview or anchor file, so
+// nothing is requested for it. The shell may be reused (dialog, featured), so
+// any earlier load on it is cancelled first; this never sets a video src.
+function markPreviewPending(shell) {
+  previewObserver.unobserve(shell);
+  const queued = previewQueue.indexOf(shell);
+  if (queued >= 0) previewQueue.splice(queued, 1);
+  shell.dataset.previewGeneration = String(Number(shell.dataset.previewGeneration ?? 0) + 1);
+  delete shell.dataset.previewUrl;
+  delete shell.dataset.previewReady;
+  delete shell.dataset.queued;
+  const video = shell.querySelector("video");
+  if (video) {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
+  shell.classList.remove("is-loading", "is-ready");
+  shell.classList.add("is-error", "is-pending");
+  const s = shell.querySelector(".preview-fallback small, .load-state");
+  if (s) s.textContent = UI_TEXTS.pendingPreviewLabel;
 }
 
 function queuePreview(shell, priority) {
@@ -484,16 +521,27 @@ function renderRecords() {
     const accessiblePosition = sequence?.explicit
       ? `, ${sequence.label}, filename ${record.filename}`
       : recordingPart ? ` part ${recordingPart.number}` : "";
+    const pending = state.pendingMedia.has(record.recordId);
+    const historical = state.recordLayers.get(record.recordId) === "historical";
 
     button.setAttribute(
       "aria-label",
       `Open recording${accessiblePosition} from ${formatDate(
         record.date,
-      )} at ${formatTime(record.time)}`,
+      )} at ${formatTime(record.time)}${historical ? UI_TEXTS.ariaHistorical : ""}${pending ? UI_TEXTS.ariaPending : ""}`,
     );
     card.querySelector(".preview-fallback strong").textContent = record.date.slice(0, 4);
     card.querySelector(".record-id").textContent = record.recordId;
-    card.querySelector(".record-anchor-image").src = `assets/record-anchors/${record.recordId}.webp`;
+    if (historical) {
+      const layerLabel = card.querySelector(".record-layer");
+      layerLabel.textContent = UI_TEXTS.historicalBadge;
+      layerLabel.hidden = false;
+    }
+    if (!pending) {
+      card.querySelector(".record-anchor-image").src = `assets/record-anchors/${record.recordId}.webp`;
+    } else {
+      card.querySelector(".record-anchor-image").hidden = true;
+    }
     if (recordingPart) {
       const partLabel = card.querySelector(".record-part");
       partLabel.textContent = recordingPart.label;
@@ -508,7 +556,8 @@ function renderRecords() {
     ].join(" · ");
     button.addEventListener("click", () => openRecord(record));
     fragment.append(card);
-    previews.push([preview, record]);
+    if (!pending) previews.push([preview, record]);
+    else markPreviewPending(preview);
   });
 
   elements.grid.append(fragment);
@@ -521,14 +570,16 @@ function renderRecords() {
 
 function renderFeatured() {
   if (!state.ready) return;
-  const record = state.records[0];
+  // The newest record with a public preview; pending records have none yet.
+  const record = state.records.find((r) => !state.pendingMedia.has(r.recordId)) ?? state.records[0];
   const shell = elements.featured.querySelector(".preview-shell");
   elements.featuredDate.textContent = formatDate(record.date);
   elements.featuredMeta.textContent = `${formatTime(record.time)} · ${humanizeToken(
     record.tool,
   )} · ${formatDimensions(record.dimensions)} · ${formatDuration(record.durationSeconds)}`;
   elements.openFeatured.addEventListener("click", () => openRecord(record));
-  preparePreview(shell, record, true);
+  if (state.pendingMedia.has(record.recordId)) markPreviewPending(shell);
+  else preparePreview(shell, record, true);
 }
 
 function metadataRow(term, description) {
@@ -594,7 +645,8 @@ async function loadReferenceLookup() {
         if (!response.ok) throw new Error("Reference lookup unavailable");
         const bytes = await response.arrayBuffer();
         const payload = JSON.parse(new TextDecoder().decode(bytes));
-        const ids = new Set(state.records.map((record) => record.recordId));
+        // The photograph projection is pinned to the historical index, not the merged browse list.
+        const ids = new Set(state.recordData.records.map((record) => record.recordId));
         if (payload.sourceRevision !== state.sourceRevision || !payload.records ||
             Object.keys(payload.records).length !== ids.size) throw new Error("Reference snapshot differs from recording index");
         const prefix = `https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/resolve/${state.sourceRevision}/Physical_References/Photographs/images/`;
@@ -708,7 +760,12 @@ async function renderReference(record) {
   try {
     const payload = await loadReferenceLookup();
     if (!isCurrent()) return;
-    const entry = payload.records[record.recordId];
+    // Records added after the historical photograph projection have no entry in it:
+    // no photograph is shown, and only an owner-confirmed current work link counts.
+    const entry = payload.records[record.recordId] ?? {
+      workId: record.workLinkConfirmation === "owner_confirmed" ? record.workId : null,
+      referenceCount: 0, additionalReferences: [],
+    };
     const selectedFront = getSelectedFrontForRecord(await loadSelectedFrontLookup(), record.recordId);
     if (!isCurrent()) return;
     const image = getDisplayReference(entry);
@@ -757,7 +814,7 @@ async function renderReference(record) {
       photograph.addEventListener("error", () => {
         if (!isCurrent()) return;
         photograph.remove(); elements.referenceStage.hidden = true; elements.referenceStatus.hidden = false;
-        elements.referenceStatus.textContent = "The preview could not load. Open the full-resolution photograph using the link below.";
+        elements.referenceStatus.textContent = UI_TEXTS.referencePreviewError;
       }, {once:true});
       elements.referenceStatus.textContent = "Loading photograph…";
       elements.referenceStage.append(photograph);
@@ -804,7 +861,7 @@ async function renderReference(record) {
         photograph.remove();
         elements.referenceStage.hidden = true;
         elements.referenceStatus.hidden = false;
-        elements.referenceStatus.textContent = "The photograph could not load. Try its published photograph link.";
+        elements.referenceStatus.textContent = UI_TEXTS.photographError;
       }, { once: true });
       elements.referenceStatus.textContent = "Loading photograph…";
       elements.referenceStage.append(photograph);
@@ -851,9 +908,21 @@ async function renderReference(record) {
 function renderDialog(record) {
   if (!state.ready) return;
   state.activeRecord = record;
+  const pending = state.pendingMedia.has(record.recordId);
+  const historical = state.recordLayers.get(record.recordId) === "historical";
   elements.dialogRecordId.textContent = `Standard Time Lapse · ${record.recordId}`;
-  elements.dialogAnchor.src = `assets/record-anchors/${record.recordId}.webp`;
+  if (pending) {
+    elements.dialogAnchor.removeAttribute("src");
+    elements.dialogAnchor.hidden = true;
+  } else {
+    elements.dialogAnchor.hidden = false;
+    elements.dialogAnchor.src = `assets/record-anchors/${record.recordId}.webp`;
+  }
   elements.dialogTitle.textContent = `${formatDate(record.date)} — ${formatTime(record.time)}`;
+  elements.dialogLayerNotice.textContent = historical ? UI_TEXTS.historicalRecordNotice : UI_TEXTS.currentRecordNotice;
+  elements.dialogMediaRole.textContent = pending ? UI_TEXTS.dialogRolePending : UI_TEXTS.dialogRoleDefault;
+  elements.dialogMediaNotice.hidden = !pending;
+  elements.dialogMediaNotice.textContent = pending ? UI_TEXTS.pendingMediaNotice : "";
   elements.dialogFilename.textContent = record.filename;
   elements.dialogHash.textContent = record.integrityReference;
   elements.dialogSource.href = record.sourceUrl;
@@ -870,7 +939,8 @@ function renderDialog(record) {
       metadataRow("Order evidence", "Visual inference with device metadata corroboration"),
       metadataRow("Gapless capture", "Not established"),
     ] : []),
-    metadataRow("Recording mode", "Time-lapse"),
+    metadataRow("Index layer", historical ? UI_TEXTS.indexLayerHistorical : UI_TEXTS.indexLayerCurrent),
+    metadataRow("Recording mode", recordingModeLabel(record.recordingMode)),
     metadataRow("Acquisition protocol", record.captureType),
     metadataRow("Finish date", record.date),
     metadataRow(
@@ -882,12 +952,24 @@ function renderDialog(record) {
     metadataRow("Surface", humanizeToken(record.support)),
     metadataRow("Dimensions", formatDimensions(record.dimensions)),
     metadataRow("Encoded video duration", formatDuration(record.durationSeconds)),
+    // Work identity and timing evidence from the current Hugging Face index;
+    // historical-only records have no current values to show.
+    ...(historical ? [] : [
+      metadataRow("Work identity", record.workId),
+      metadataRow("Work link", confirmationLabel(record.workLinkConfirmation)),
+      metadataRow("Work link evidence", evidenceStateLabels(record.workLinkEvidenceState)),
+      ...(typeof record.workLinkNotes === "string" ? [metadataRow("Work link qualification", record.workLinkNotes)] : []),
+      metadataRow("Finish label scope", finishScopeLabel(record.finishLabelScope)),
+      metadataRow("Recording start (device filename)", record.recordingStartLocal ?? UI_TEXTS.recordingStartNotEstablished),
+      metadataRow("Recording start basis", startBasisLabel(record.recordingStartBasis)),
+    ]),
   );
 
   relatedRecordings.open(record.recordId);
 
   resetDialogVideo();
-  preparePreview(elements.dialogPreview, record, true);
+  if (pending) markPreviewPending(elements.dialogPreview);
+  else preparePreview(elements.dialogPreview, record, true);
   renderReference(record);
 
   const currentIndex = state.filtered.findIndex((item) => item.recordId === record.recordId);
@@ -909,6 +991,8 @@ function resetDialogVideo() {
   elements.fullVideo.removeAttribute("src");
   elements.fullVideo.load();
   elements.fullVideo.hidden = true;
+  elements.fullVideoStatus.hidden = true;
+  elements.fullVideoStatus.textContent = "";
   elements.dialogPreview.hidden = false;
   pausePreview(elements.dialogPreview);
   elements.loadFullVideo.hidden = false;
@@ -928,6 +1012,15 @@ elements.loadFullVideo.addEventListener("click", async () => {
   } catch {
     // Native controls remain available when a browser blocks programmatic playback.
   }
+});
+
+// Source files on Hugging Face require approved access; code 3 is a decode failure.
+elements.fullVideo.addEventListener("error", () => {
+  if (!state.activeRecord) return;
+  elements.fullVideoStatus.hidden = false;
+  elements.fullVideoStatus.textContent = elements.fullVideo.error?.code === 3
+    ? UI_TEXTS.fullVideoDecodeError
+    : UI_TEXTS.fullVideoAccessError;
 });
 
 function navigateDialog(button) {
@@ -999,6 +1092,7 @@ async function initialize() {
   const clearState = () => Object.assign(state, {
     ready: false, records: [], filtered: [], sourceRevision: null,
     recordData: null, sequenceDetails: new Map(), activeRecord: null,
+    currentData: null, currentRevision: null, recordLayers: new Map(), pendingMedia: new Set(),
   });
   // A retry revokes every prior filter callback before starting any request.
   filterGeneration += 1;
@@ -1022,20 +1116,26 @@ async function initialize() {
       console.log('Dynamic preview system initialized');
     }
 
-    const payload = await loadRecords(DATA_URL);
+    const [payload, currentPayload, previewStatus] = await Promise.all([
+      loadRecords(DATA_URL),
+      loadRecords(CURRENT_DATA_URL, { validate: validateCurrentRecordsPayload }),
+      loadPreviewStatus(PREVIEW_STATUS_URL),
+    ]);
     if (!isCurrent()) return;
+    // Historical sequence insertions stay bound to the historical index and its pin.
     const projection = await loadSequenceInsertions(
       `data/sequence-insertions.json?v=${payload.sourceRevision}`, payload.records, payload.sourceRevision,
     );
     if (!isCurrent()) return;
-    const sequenceDetails = deriveRecordingSequences(payload.records, projection, payload.sourceRevision);
+    const archive = composeArchive({ historical: payload, historicalProjection: projection, current: currentPayload, previewStatus });
     // Publish one validated snapshot; pending and failed loads expose no records.
     Object.assign(state, {
-      records: payload.records, recordData: payload,
-      sourceRevision: payload.sourceRevision, sequenceDetails, ready: true,
+      records: archive.records, recordData: payload, sourceRevision: payload.sourceRevision,
+      currentData: currentPayload, currentRevision: currentPayload.sourceRevision,
+      sequenceDetails: archive.sequenceDetails, recordLayers: archive.layers, pendingMedia: archive.pendingMedia, ready: true,
     });
 
-    elements.recordCount.textContent = state.records.length.toLocaleString();
+    elements.recordCount.textContent = UI_TEXTS.recordCount(archive.counts.current, archive.counts.historicalOnly);
     const oldest = state.records.at(-1);
     const newest = state.records[0];
     elements.dateCoverage.textContent = `${oldest.date.slice(0, 4)}–${newest.date.slice(0, 4)}`;

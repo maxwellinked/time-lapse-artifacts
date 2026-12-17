@@ -56,7 +56,7 @@
   const img=$('frame'),loadId=++imageRequest,key=`${r.record_id}/${fi}`;
   img.style.visibility='hidden';img.dataset.loadedSample='';$('frame-viewport').setAttribute('aria-busy','true');
   img.onload=()=>{if(loadId===imageRequest&&img.currentSrc===new URL(f.png,document.baseURI).href){img.dataset.loadedSample=key;layoutFrame();img.style.visibility='visible';$('frame-viewport').setAttribute('aria-busy','false');}};
-  img.onerror=()=>{if(loadId===imageRequest){$('resolution-note').textContent='The exact sample could not load. No previous or substitute image is displayed.';$('frame-viewport').setAttribute('aria-busy','false');}};
+  img.onerror=()=>{if(loadId===imageRequest){$('resolution-note').textContent='The exact sample could not load; its Hugging Face file requires approved Hugging Face access. No previous or substitute image is displayed.';$('frame-viewport').setAttribute('aria-busy','false');}};
   img.src=f.png;img.alt=`Decoded sample ${fi+1} from ${r.record_id}, encoded position ${f.pts_time_seconds.toFixed(6)} seconds`;
   $('frame-viewport').scrollTop=0;$('frame-viewport').scrollLeft=0;
   $('resolution-note').textContent=`${f.width} × ${f.height} decoded pixels. Full uncropped frame; declared display rotation applied once. Fit view and thumbnail may conceal fine marks; Native pixels shows the unscaled decoded PNG.`;
@@ -98,7 +98,7 @@
    v.currentTime=f.browser_seek_seconds;
    $('seek-status').textContent=`Selected source PTS ${time(f.pts_time_seconds)}; browser seek ${f.browser_seek_seconds.toFixed(6)} s, inside that frame?s encoded interval. The displayed frame timestamp is checked separately.`;
   };
-  v.onerror=()=>{if(myRequest===request)$('seek-status').textContent='This browser could not decode the source. The exact PNGs remain usable; use the pinned original-source link with a compatible player. No proxy was substituted.';};
+  v.onerror=()=>{if(myRequest===request)$('seek-status').textContent=v.error?.code===3?'This browser could not decode the source. Use the pinned original-source link with a compatible player; it requires approved Hugging Face access. No proxy was substituted.':'The pinned original source could not load. Hugging Face source files require approved Hugging Face access: sign in with an approved account and retry. No proxy was substituted.';};
   const uri=r.source_url;
   if(v.dataset.recordId===r.record_id&&v.readyState>=1)seek();
   else{v.dataset.recordId=r.record_id;v.onloadedmetadata=seek;v.src=uri;v.load();}

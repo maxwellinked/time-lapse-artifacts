@@ -16,8 +16,9 @@ function loaders(lookupBytes = raw, crypto = webcrypto) {
   let proofLoads = 0;
   const api = runInNewContext(`${source}\n({loadReferenceLookup, loadReferenceEvidence})`, {
     referenceLookupPromise: undefined, referenceEvidencePromise: undefined,
+    // The lookup is checked against the historical index (state.recordData), not the merged browse list.
     REFERENCE_URL: "data/physical-references.json", state: { sourceRevision: lookup.sourceRevision,
-      records: Object.keys(lookup.records).map((recordId) => ({ recordId })) },
+      recordData: { records: Object.keys(lookup.records).map((recordId) => ({ recordId })) } },
     AbortController, AbortSignal, TextDecoder, Uint8Array,
     isOwnerConfirmedDisplayDerivative,
     window: { setTimeout, clearTimeout, crypto },
