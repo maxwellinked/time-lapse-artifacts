@@ -1,0 +1,1051 @@
+{
+  "schemaVersion": 1,
+  "contract": "tla-projection-registry/v1",
+  "sourceRepository": "maxwellinked/time-lapse-artifacts",
+  "derivedRepository": "maxwellinked/time-lapse-artifacts-derived",
+  "current": {
+    "tag": "v2.1.1",
+    "revision": "2ec2ff325edffc171e942148c8123b00940f7a32",
+    "hashAuthority": {
+      "path": "croissant.json",
+      "revision": "98d913b7e143c6298c6581c9d13ea7239a5350ee",
+      "sha256": "1b359431e78d2c06d46462c6ead9801ddf58ae725a3fa8968304450ab3a98134",
+      "bytes": 112649,
+      "version": "2.1.1"
+    },
+    "receipt": "data/current/source-receipt.json",
+    "retainedCopies": "none",
+    "fileObjects": {
+      "file-metadata-csv": {
+        "path": "metadata.csv",
+        "sha256": "8cad3db1af4189fb90a9b3022f14ea6b129ee924d7c980054546a2e89d3d1a94",
+        "bytes": 1275836,
+        "use": "input",
+        "retainedPath": null
+      },
+      "file-works-csv": {
+        "path": "Work_Identity/works.csv",
+        "sha256": "9b4892e659e04aa728c9416fa009b51f90891c13b33804c3de989c8f3d836698",
+        "bytes": 198161,
+        "use": "input",
+        "retainedPath": null
+      },
+      "file-work-record-links-csv": {
+        "path": "Work_Identity/work_record_links.csv",
+        "sha256": "7c8c50d06f2486b2f3f3a740768b50fad2b1a9e5afb9edb88010af7087bf99a3",
+        "bytes": 477799,
+        "use": "input",
+        "retainedPath": null
+      },
+      "file-sha256sums": {
+        "path": "SHA256SUMS",
+        "sha256": "ad35d8202d911cf854ca607c885c088eb98ffffc4b90a0901863398543afebf1",
+        "bytes": 203191,
+        "use": "input",
+        "retainedPath": null
+      },
+      "file-schema-md": {
+        "path": "SCHEMA.md",
+        "sha256": "8bc996b00f26f09ccf359331e69a5e9b40ec710bcd0bf0f931c5da1b52dc6b58",
+        "bytes": 24135,
+        "use": "input",
+        "retainedPath": null
+      },
+      "file-license": {
+        "path": "LICENSE",
+        "sha256": "016e921b68cc1b13ed7adf4c0f0cd648e0b6d65b43ef9ab71d3f937a6b900266",
+        "bytes": 5948,
+        "use": "recorded",
+        "retainedPath": null
+      },
+      "file-additional-permissions": {
+        "path": "ADDITIONAL_PERMISSIONS.md",
+        "sha256": "af99c4f820342a33cf1b8d18838cbd8d4554e9ea479446ea8bef579daa05640f",
+        "bytes": 11744,
+        "use": "recorded",
+        "retainedPath": null
+      },
+      "file-curatorial-evolution": {
+        "path": "CURATORIAL_EVOLUTION.md",
+        "sha256": "7da8b5226b2c9e8335f719e499140c1deb0aafb061f159409424074c1956fcf7",
+        "bytes": 40507,
+        "use": "recorded",
+        "retainedPath": null
+      },
+      "file-ood-takes-v21-csv": {
+        "path": "Manifests/ood_2012_2014_takes_v21.csv",
+        "sha256": "c1870b97e66e8f840bd5ece13a458116597b3839be30253ad8d056472eed6e76",
+        "bytes": 50603,
+        "use": "out_of_scope",
+        "retainedPath": null
+      },
+      "file-ood-rt-windows-v21-csv": {
+        "path": "Manifests/ood_2012_2014_rt_windows_v21.csv",
+        "sha256": "84abdb52945745a1b6bcaf5b3fb00e105341745fdc331f57c2bf7821956d24f8",
+        "bytes": 87138,
+        "use": "out_of_scope",
+        "retainedPath": null
+      },
+      "file-ood-physical-refs-v21-csv": {
+        "path": "Manifests/ood_2012_2014_physical_refs_v21.csv",
+        "sha256": "d6289d5fd19abbe2d5876264022cbe8fab64a2af0ac62186010515a44f548d79",
+        "bytes": 16761,
+        "use": "out_of_scope",
+        "retainedPath": null
+      }
+    },
+    "notAccepted": [
+      {
+        "path": "Standard_Time_Lapses/Provenance/2026-11-19/fragment_sequence_relationships.csv",
+        "sha256": "6efa6ce9e877d7f5a8621b000b5e3f203bcf2dde8913736249ac28893c6a289e",
+        "bytes": 15503,
+        "reason": "not_bound_by_croissant"
+      },
+      {
+        "path": "Work_Identity/Confirmations/2026-11-19-two-14x17-drawings.json",
+        "sha256Prefix": "7fc6734f",
+        "reason": "not_bound_by_croissant"
+      },
+      {
+        "path": "releases/RELEASE_TRANSITION_V2.0.0.json",
+        "sha256": "188abc737abb495573f4ac1b81f7a929456b21804f13314b79506183741e5083",
+        "bytes": 3691,
+        "reason": "not_bound_by_croissant"
+      },
+      {
+        "path": "README.md",
+        "sha256": null,
+        "reason": "documentation_not_bound"
+      },
+      {
+        "path": "Standard_Time_Lapses/Provenance/README.md",
+        "sha256": null,
+        "reason": "documentation_not_bound"
+      },
+      {
+        "path": "Standard_Time_Lapses/Provenance/2026-11-19/README.md",
+        "sha256": null,
+        "reason": "documentation_not_bound"
+      },
+      {
+        "path": "Work_Identity/README.md",
+        "sha256": "ebe021b2a560d54c51ae43bbfe6d071c782f3042275d4c1dd7c794ac377336cc",
+        "bytes": 43275,
+        "reason": "documentation_not_bound"
+      }
+    ]
+  },
+  "events": {
+    "source-v2.0.0": {
+      "repository": "maxwellinked/time-lapse-artifacts",
+      "tag": "v2.0.0",
+      "revision": "1af2da013370104ca579485f5a28c51ee4c5c8cf",
+      "date": "2026-11-21",
+      "retainedTag": "v1.0.0",
+      "retainedRevision": "b87799a128b4e33a87b15c5ddffc0cf3823f6014",
+      "receipt": {
+        "path": "releases/RELEASE_TRANSITION_V2.0.0.json",
+        "sha256": "188abc737abb495573f4ac1b81f7a929456b21804f13314b79506183741e5083",
+        "bytes": 3691,
+        "status": "observed_unanchored"
+      }
+    },
+    "derived-v2.0.0": {
+      "repository": "maxwellinked/time-lapse-artifacts-derived",
+      "tag": "v2.0.0",
+      "revision": null,
+      "revisionPrefix": "f0e8021e",
+      "date": null,
+      "retainedRevision": "85f7583c79618794048faa58fb8259b589a50e39"
+    }
+  },
+  "freeze": {
+    "base": "7b03561c9c715d672bdbf2ace3437830da741366",
+    "roots": [
+      "data/records.json",
+      "data/physical-references.json",
+      "data/reference-link-evidence.json",
+      "data/selected-fronts.json",
+      "data/photograph-downloads.json",
+      "data/photo-selection-projection.json",
+      "data/source-photo-selections.json",
+      "data/reviewed-photographs.json",
+      "data/candidate-photographs.json",
+      "data/reviewed-photo-source/",
+      "data/candidate-photo-source/",
+      "data/sequence-insertions.json",
+      "data/real-time-recordings.json",
+      "data/real-time-source/",
+      "data/real-time-orientation.json",
+      "data/real-time-orientation-source.json",
+      "data/drawing-process-source/",
+      "data/confirmed-work-refresh.json",
+      "data/source-refresh.json",
+      "previews/",
+      "assets/record-anchors/",
+      "assets/visual-anchors/",
+      "assets/native-inspection-index.js",
+      "reference-previews/",
+      "selected-fronts/",
+      "reviewed-photographs/",
+      "thumbnails/",
+      "inspection/assets/",
+      "inspection/evidence/",
+      "inspection/native-source/",
+      "inspection/manifest.json",
+      "inspection/native-data.json",
+      "inspection/data.js",
+      "inspection/recorded_checks.json",
+      "inspection/recorded_checks_data.js"
+    ],
+    "allowedAdditions": [
+      "previews/current-manifest.json",
+      "previews/tla-*.mp4",
+      "previews/provenance/*.txt",
+      "assets/record-anchors/current-manifest.json",
+      "assets/record-anchors/tla-*.webp"
+    ]
+  },
+  "projections": [
+    {
+      "id": "current-records",
+      "status": "current",
+      "events": [],
+      "disposition": "current_source",
+      "allowedRevisions": [
+        "104b4eed258b3afa44c60fdbea139d9b2212d569",
+        "2ec2ff325edffc171e942148c8123b00940f7a32",
+        "8eb31edc68db53e2f54bbea3d8419d6f065483f3",
+        "94e31831d1bdb4c7eec493faf695f02abd98dc8b",
+        "98d913b7e143c6298c6581c9d13ea7239a5350ee",
+        "e1181af54cb2d6f0417778da1f757d6fa53779be"
+      ],
+      "files": [
+        {
+          "path": "data/current/records.json",
+          "sha256": "fca53ad4c9f3544aebf7a42f8a8f746a53a8aae73b54cd8066d357cbb0ce2005",
+          "bytes": 2441400,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "2ec2ff325edffc171e942148c8123b00940f7a32"
+            },
+            {
+              "pointer": "/hashAuthority/revision",
+              "revision": "98d913b7e143c6298c6581c9d13ea7239a5350ee"
+            }
+          ],
+          "urlRevisions": [
+            "104b4eed258b3afa44c60fdbea139d9b2212d569",
+            "2ec2ff325edffc171e942148c8123b00940f7a32",
+            "8eb31edc68db53e2f54bbea3d8419d6f065483f3",
+            "94e31831d1bdb4c7eec493faf695f02abd98dc8b",
+            "e1181af54cb2d6f0417778da1f757d6fa53779be"
+          ]
+        },
+        {
+          "path": "data/current/source-receipt.json",
+          "sha256": "4f51806688796df4148aa8365d465ccaff7f1402f42bb0fa955ef371e224b10b",
+          "bytes": 6055,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "2ec2ff325edffc171e942148c8123b00940f7a32"
+            },
+            {
+              "pointer": "/hashAuthority/revision",
+              "revision": "98d913b7e143c6298c6581c9d13ea7239a5350ee"
+            },
+            {
+              "pointer": "/hashAuthority/citesRevision",
+              "revision": "2ec2ff325edffc171e942148c8123b00940f7a32"
+            }
+          ],
+          "urlRevisions": []
+        }
+      ]
+    },
+    {
+      "id": "current-media-status",
+      "status": "current",
+      "events": [],
+      "disposition": "current_source",
+      "allowedRevisions": [
+        "2ec2ff325edffc171e942148c8123b00940f7a32"
+      ],
+      "files": [
+        {
+          "path": "previews/current-manifest.json",
+          "sha256": null,
+          "bytes": null,
+          "mutable": true,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "2ec2ff325edffc171e942148c8123b00940f7a32"
+            }
+          ],
+          "urlRevisions": null
+        },
+        {
+          "path": "assets/record-anchors/current-manifest.json",
+          "sha256": null,
+          "bytes": null,
+          "mutable": true,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "2ec2ff325edffc171e942148c8123b00940f7a32"
+            }
+          ],
+          "urlRevisions": null
+        }
+      ]
+    },
+    {
+      "id": "historical-records",
+      "status": "historical",
+      "events": [
+        "source-v2.0.0"
+      ],
+      "disposition": "retained_unchanged",
+      "prunedCollections": [
+        "55 blank-work_id Standard recordings"
+      ],
+      "allowedRevisions": [
+        "08cff299256b152828b69e261ad9d791dbc2376d",
+        "c8a93d435ebd3e32f6041611102df59e09c84942"
+      ],
+      "files": [
+        {
+          "path": "data/records.json",
+          "sha256": "c8055a6595be15006e45a324eaea47d6b38884b0a2fab88d022f8ed3ae014caa",
+          "bytes": 1420733,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": [
+            "c8a93d435ebd3e32f6041611102df59e09c84942"
+          ]
+        },
+        {
+          "path": "previews/manifest.json",
+          "sha256": "71097b0448b543b69f13805ad1bbc3eb3fee8107adba1af5494b2a0492520dd5",
+          "bytes": 136649,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "assets/record-anchors/manifest.json",
+          "sha256": "7f5c8cf5ea0ffeb2cfc81166956ebfc6192bf8468482eff4d533339022d578cf",
+          "bytes": 614006,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "assets/visual-anchors/manifest.json",
+          "sha256": "a28141118f4d8a323787a455cb90df5c0164e18ff9a9e48ac4fb98c86a79ad0b",
+          "bytes": 3004,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": [
+            "c8a93d435ebd3e32f6041611102df59e09c84942"
+          ]
+        },
+        {
+          "path": "data/confirmed-work-refresh.json",
+          "sha256": "314308f49eef0aab0058a33cfbd6bc3d295f1b9c3b8f813a6c92da6a03a3d360",
+          "bytes": 15763,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/source-refresh.json",
+          "sha256": "bc98e9ccbb8bbe5929dd5b7ee8218511c0b9e926af6a6affb14ea860fdb6490f",
+          "bytes": 2917,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "08cff299256b152828b69e261ad9d791dbc2376d"
+            }
+          ],
+          "urlRevisions": []
+        }
+      ]
+    },
+    {
+      "id": "physical-references",
+      "status": "historical",
+      "events": [
+        "source-v2.0.0"
+      ],
+      "disposition": "retained_unchanged",
+      "prunedCollections": [
+        "reviewed and candidate photographs; reference previews"
+      ],
+      "allowedRevisions": [
+        "c8a93d435ebd3e32f6041611102df59e09c84942"
+      ],
+      "files": [
+        {
+          "path": "data/physical-references.json",
+          "sha256": "f70824d0cfb15fa687cd45739e31ab8e0fe7c13d6cccbfab4376126587ca29c1",
+          "bytes": 2791671,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": [
+            "c8a93d435ebd3e32f6041611102df59e09c84942"
+          ]
+        },
+        {
+          "path": "data/reference-link-evidence.json",
+          "sha256": "d504f96403792d4e8c7bfc1ff385da707fbd81915b51a93b6a4d327161714ab1",
+          "bytes": 131103,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "reference-previews/manifest.json",
+          "sha256": "e8708d066504cc8203b362fad03342d689c3145f841bde9194b5f4f5d200f566",
+          "bytes": 50851,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": [
+            "c8a93d435ebd3e32f6041611102df59e09c84942"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "photograph-selections",
+      "status": "historical",
+      "events": [
+        "source-v2.0.0"
+      ],
+      "disposition": "retained_unchanged",
+      "prunedCollections": [
+        "435 selected fronts, downloads, source-photo-selections and photo-selection-projection"
+      ],
+      "allowedRevisions": [
+        "07df3064092099b5c97c8a4f54685b1a931d9f22",
+        "08cff299256b152828b69e261ad9d791dbc2376d",
+        "c8a93d435ebd3e32f6041611102df59e09c84942",
+        "dcfe6cb22fe20bc6677464875f2333600f32bf64"
+      ],
+      "files": [
+        {
+          "path": "data/selected-fronts.json",
+          "sha256": "e5be8bef58c0758a3c16ce78ee588b63837ffa0a028ee2c65014d8bf7709b929",
+          "bytes": 643707,
+          "pointers": [
+            {
+              "pointer": "/recording_links/revision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": [
+            "07df3064092099b5c97c8a4f54685b1a931d9f22",
+            "dcfe6cb22fe20bc6677464875f2333600f32bf64"
+          ]
+        },
+        {
+          "path": "data/photograph-downloads.json",
+          "sha256": "10ca9d10dbf9607a7fe3e509c2988710f22b98c0bb70f898800c705f752518a6",
+          "bytes": 337468,
+          "pointers": [
+            {
+              "pointer": "/selection_registry/revision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            },
+            {
+              "pointer": "/media_revision",
+              "revision": "dcfe6cb22fe20bc6677464875f2333600f32bf64"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/photo-selection-projection.json",
+          "sha256": "01573d4e32550a90e5048cd3c9498d54b675529e31b82244ed6a8395d87b7fbe",
+          "bytes": 2884,
+          "pointers": [
+            {
+              "pointer": "/selection_registry/revision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/source-photo-selections.json",
+          "sha256": "dec020ec90d91ed6a6aea779667bcf5ebee09636119eff21fd3a4bfb889649a2",
+          "bytes": 1335948,
+          "pointers": [],
+          "urlRevisions": [
+            "07df3064092099b5c97c8a4f54685b1a931d9f22",
+            "08cff299256b152828b69e261ad9d791dbc2376d",
+            "dcfe6cb22fe20bc6677464875f2333600f32bf64"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reviewed-candidate-photographs",
+      "status": "historical",
+      "events": [
+        "source-v2.0.0"
+      ],
+      "disposition": "retained_unchanged",
+      "prunedCollections": [
+        "reviewed and candidate photographs"
+      ],
+      "allowedRevisions": [
+        "104b4eed258b3afa44c60fdbea139d9b2212d569",
+        "202226b18431f67f879629d8f49d72883643f810",
+        "8eb31edc68db53e2f54bbea3d8419d6f065483f3",
+        "94e31831d1bdb4c7eec493faf695f02abd98dc8b",
+        "e1181af54cb2d6f0417778da1f757d6fa53779be"
+      ],
+      "files": [
+        {
+          "path": "data/reviewed-photographs.json",
+          "sha256": "dae3c40423e871bc1be525d2cbc8284109f12ab0993d736bccca7c0640721a35",
+          "bytes": 9247,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "202226b18431f67f879629d8f49d72883643f810"
+            }
+          ],
+          "urlRevisions": [
+            "202226b18431f67f879629d8f49d72883643f810"
+          ]
+        },
+        {
+          "path": "data/candidate-photographs.json",
+          "sha256": "078d33e059ac27502f6ad4c8040737e3c58d367f69ba0f5c55f30177b378a727",
+          "bytes": 9537,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "202226b18431f67f879629d8f49d72883643f810"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/reviewed-photo-source/2026-10-31-photographs.json",
+          "sha256": "1cd787a40f90515fc5fa9cc17c7f55c159fc014730207c691498cd3519f75f5e",
+          "bytes": 1398747,
+          "pointers": [],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/reviewed-photo-source/2026-11-10-photographs.json",
+          "sha256": "5a97f01dc2822f27e3b8322a3507d2d3d9c6799af89375e16c9123058b9e5b55",
+          "bytes": 6524,
+          "pointers": [],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/reviewed-photo-source/preview-receipts.json",
+          "sha256": "9cc009fcc642a37c082afb1ff892c18566cb933b2f9321d3206a69e873f440a8",
+          "bytes": 2081,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "202226b18431f67f879629d8f49d72883643f810"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/reviewed-photo-source/sources.json",
+          "sha256": "1023c70d27a1f2501d149f8a17d5fbc6057020f50c6dd7822d4b40b79eb5f82f",
+          "bytes": 1011,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "202226b18431f67f879629d8f49d72883643f810"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/reviewed-photo-source/work_record_links.csv",
+          "sha256": "89e7c62713fb4f260551bf165047074f7437892db25c03f7b3b274f6394c2d3c",
+          "bytes": 458187,
+          "pointers": [],
+          "urlRevisions": [
+            "104b4eed258b3afa44c60fdbea139d9b2212d569",
+            "8eb31edc68db53e2f54bbea3d8419d6f065483f3",
+            "94e31831d1bdb4c7eec493faf695f02abd98dc8b",
+            "e1181af54cb2d6f0417778da1f757d6fa53779be"
+          ]
+        },
+        {
+          "path": "data/candidate-photo-source/cohort.json",
+          "sha256": "664f18bfe19929da41e65422f650b3d6939174456555ca19d801a6090d24a39c",
+          "bytes": 22602,
+          "pointers": [],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/candidate-photo-source/ingest-authority.json",
+          "sha256": "dce9a4098ec9c2f088e52be5f2a026580574e5b1c109a4e4ec84244bc47cf69b",
+          "bytes": 1958,
+          "pointers": [],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/candidate-photo-source/ingest-mapping.json",
+          "sha256": "60386bb4082df47edd3448b5604399a8e6bb8b1320df753ab62af4c40263e6bb",
+          "bytes": 27884,
+          "pointers": [],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/candidate-photo-source/owner-confirmation.json",
+          "sha256": "48de5ea28c8b3a6b03944b157f47c97f244105fcc7be42784067db86cf892514",
+          "bytes": 7398,
+          "pointers": [],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/candidate-photo-source/relationships.json",
+          "sha256": "04014df5ee47c075fd67605dd8c08f64813cab1ed66e0aa0a2728a8fe2fb3630",
+          "bytes": 1004,
+          "pointers": [],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/candidate-photo-source/source-dispositions.json",
+          "sha256": "411041c46e3eac0fd52f29c026f6d7230b3069a9b61659703be04f7d352b8700",
+          "bytes": 87241,
+          "pointers": [],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/candidate-photo-source/sources.json",
+          "sha256": "8bb79930d2e0280b9d8151977644dbcac1770c79a479e09af9f539a354937865",
+          "bytes": 1775,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "202226b18431f67f879629d8f49d72883643f810"
+            }
+          ],
+          "urlRevisions": []
+        }
+      ]
+    },
+    {
+      "id": "sequence-insertions",
+      "status": "historical",
+      "events": [
+        "source-v2.0.0"
+      ],
+      "disposition": "retained_unchanged",
+      "prunedCollections": [
+        "sequence insertions (19 record IDs)"
+      ],
+      "allowedRevisions": [
+        "c8a93d435ebd3e32f6041611102df59e09c84942"
+      ],
+      "files": [
+        {
+          "path": "data/sequence-insertions.json",
+          "sha256": "9ead842346e3b3c046e18ed81921f98e6379bc6c58388fa616aab8ca4cff2e0d",
+          "bytes": 2048,
+          "pointers": [
+            {
+              "pointer": "/sourceHubRevision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": []
+        }
+      ]
+    },
+    {
+      "id": "real-time",
+      "status": "historical",
+      "events": [
+        "source-v2.0.0"
+      ],
+      "disposition": "retained_unchanged",
+      "prunedCollections": [
+        "54 real-time MOVs plus orientation"
+      ],
+      "allowedRevisions": [
+        "c8a93d435ebd3e32f6041611102df59e09c84942"
+      ],
+      "files": [
+        {
+          "path": "data/real-time-recordings.json",
+          "sha256": "e443717591dc8b8f287746ae884c18890249b62f623c9eebc45e5f2e792dfd33",
+          "bytes": 84808,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/real-time-source/manifest.json",
+          "sha256": "e7399fb3d2eebdd6e494beb7806c8406a0a6a4bc5b441d1b56bfe423bd154409",
+          "bytes": 769,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "c8a93d435ebd3e32f6041611102df59e09c84942"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/real-time-source/metadata.csv",
+          "sha256": "072eb4d14775bc474bac4af49b2c76c057d5b98bbb3b38b32e1dad728e847474",
+          "bytes": 50929,
+          "pointers": [],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/real-time-source/SHA256SUMS",
+          "sha256": "f11281e4821e66b0eec9cebab89d64a9be65b050f34863a82864f6a2e020b167",
+          "bytes": 9673,
+          "pointers": [],
+          "urlRevisions": []
+        }
+      ]
+    },
+    {
+      "id": "real-time-orientation",
+      "status": "historical",
+      "events": [
+        "source-v2.0.0"
+      ],
+      "disposition": "retained_unchanged",
+      "prunedCollections": [
+        "54 real-time MOVs plus orientation"
+      ],
+      "allowedRevisions": [
+        "1232661117dd1720b4ead54f41ec9e5d4a5c5e0b",
+        "ebbcc105735d2f820cfdfa874610f60ecaf80aa6"
+      ],
+      "files": [
+        {
+          "path": "data/real-time-orientation.json",
+          "sha256": "dcd8cc4c813c45d626c3b1336e2e130c5292f11fbb790de22a35095144c14077",
+          "bytes": 22771,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "1232661117dd1720b4ead54f41ec9e5d4a5c5e0b"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/real-time-orientation-source.json",
+          "sha256": "0d33998cb85955b765585c80a9b23e793c77ca8e640963b7e96349ce1307f5d5",
+          "bytes": 287,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "ebbcc105735d2f820cfdfa874610f60ecaf80aa6"
+            }
+          ],
+          "urlRevisions": []
+        }
+      ]
+    },
+    {
+      "id": "drawing-process",
+      "status": "historical",
+      "events": [
+        "source-v2.0.0",
+        "derived-v2.0.0"
+      ],
+      "disposition": "retained_unchanged",
+      "prunedCollections": [
+        "drawing-process source note"
+      ],
+      "allowedRevisions": [
+        "5d9defcf8bfeb24a60dda29a17b7072c6823ad6b",
+        "63fe923cd4399f1612005c4f68dd2f29822de815",
+        "da60db08fe5978322db92da7e0786bcd0cbe4675"
+      ],
+      "files": [
+        {
+          "path": "data/drawing-process-source/source.json",
+          "sha256": "754414ad9bf956b339e7f3855fe6f72252d55acad247396760ec4e2215f32d66",
+          "bytes": 954,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "5d9defcf8bfeb24a60dda29a17b7072c6823ad6b"
+            },
+            {
+              "pointer": "/derivedRevision",
+              "revision": "63fe923cd4399f1612005c4f68dd2f29822de815"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/drawing-process-source/manifest.json",
+          "sha256": "6f48fc4209541d897d2004ebd575fb372cdbcad94a39e3fb8beb037eff2edd1b",
+          "bytes": 2172,
+          "pointers": [],
+          "urlRevisions": []
+        },
+        {
+          "path": "data/drawing-process-source/derivatives.json",
+          "sha256": "c612dceb6c9cdfd95f1a8f8116e1579bbb7a7e0c51819b668f66d589ca49f843",
+          "bytes": 12350,
+          "pointers": [
+            {
+              "pointer": "/revision",
+              "revision": "63fe923cd4399f1612005c4f68dd2f29822de815"
+            }
+          ],
+          "urlRevisions": [
+            "da60db08fe5978322db92da7e0786bcd0cbe4675"
+          ]
+        },
+        {
+          "path": "data/drawing-process-source/presentation.html",
+          "sha256": "9022f939f6df0e977e77d8ed18a68a9fb3cb9630db222a93840d0540b0017b9d",
+          "bytes": 22480,
+          "pointers": [],
+          "urlRevisions": []
+        }
+      ]
+    },
+    {
+      "id": "native-companions",
+      "status": "historical",
+      "events": [
+        "source-v2.0.0",
+        "derived-v2.0.0"
+      ],
+      "disposition": "retained_unchanged",
+      "prunedCollections": [
+        "Pre-Standard native companion tla-5fe34f800eee6bb4"
+      ],
+      "allowedRevisions": [
+        "46e0be60f606635ee2b627be911bc98ab46565d3",
+        "4b0870f45eac36c53b1084305934471ee8dd273b",
+        "a8de72f00be897f055f9290c5b366238656520f0"
+      ],
+      "files": [
+        {
+          "path": "inspection/native-source/manifest.json",
+          "sha256": "32a69b36cff7eb7fe24b92564e22981ef178a3e27b9838560ce6a205aa9a7a77",
+          "bytes": 3177032,
+          "pointers": [
+            {
+              "pointer": "/source_revision",
+              "revision": "46e0be60f606635ee2b627be911bc98ab46565d3"
+            }
+          ],
+          "urlRevisions": []
+        },
+        {
+          "path": "inspection/native-data.json",
+          "sha256": "ca524cbb2ef234c69ee66019c4fe70def904c4ea9700efa85344b661f6caf554",
+          "bytes": 32616,
+          "pointers": [
+            {
+              "pointer": "/sourceRevision",
+              "revision": "46e0be60f606635ee2b627be911bc98ab46565d3"
+            },
+            {
+              "pointer": "/derivedRevision",
+              "revision": "4b0870f45eac36c53b1084305934471ee8dd273b"
+            }
+          ],
+          "urlRevisions": [
+            "46e0be60f606635ee2b627be911bc98ab46565d3",
+            "4b0870f45eac36c53b1084305934471ee8dd273b",
+            "a8de72f00be897f055f9290c5b366238656520f0"
+          ]
+        },
+        {
+          "path": "assets/native-inspection-index.js",
+          "sha256": "49d7859fea650d74bc67d67bd5f9f07e8d3bfbb48e15542075401676698d1551",
+          "bytes": 657,
+          "pointers": [],
+          "urlRevisions": []
+        }
+      ]
+    },
+    {
+      "id": "inspection-v1",
+      "status": "pinned",
+      "events": [],
+      "disposition": "retained_unchanged",
+      "allowedRevisions": [
+        "07df3064092099b5c97c8a4f54685b1a931d9f22",
+        "29b90be21baf6adbae1e03b3d6e2362ed028053a",
+        "c3c45bc69b3ecd3f4c2e690710a5a06d55b851b3",
+        "de8d9b7052d81ee8ce09ff6b1582c63158d78c77"
+      ],
+      "files": [
+        {
+          "path": "inspection/manifest.json",
+          "sha256": "76849ab5d405d40a74a0fedcbfaa8821a83e1c5f452498a9f58eb88d53c0ff91",
+          "bytes": 142294,
+          "pointers": [
+            {
+              "pointer": "/source_revision",
+              "revision": "c3c45bc69b3ecd3f4c2e690710a5a06d55b851b3"
+            },
+            {
+              "pointer": "/asset_revision",
+              "revision": "29b90be21baf6adbae1e03b3d6e2362ed028053a"
+            }
+          ],
+          "urlRevisions": [
+            "07df3064092099b5c97c8a4f54685b1a931d9f22",
+            "29b90be21baf6adbae1e03b3d6e2362ed028053a",
+            "c3c45bc69b3ecd3f4c2e690710a5a06d55b851b3",
+            "de8d9b7052d81ee8ce09ff6b1582c63158d78c77"
+          ]
+        },
+        {
+          "path": "inspection/data.js",
+          "sha256": "15cc6586037fdf169cf2683f9f9b17e903b2bbb0726d45ff7a29319a1fe038d9",
+          "bytes": 116281,
+          "pointers": [],
+          "urlRevisions": [
+            "07df3064092099b5c97c8a4f54685b1a931d9f22",
+            "29b90be21baf6adbae1e03b3d6e2362ed028053a",
+            "c3c45bc69b3ecd3f4c2e690710a5a06d55b851b3",
+            "de8d9b7052d81ee8ce09ff6b1582c63158d78c77"
+          ]
+        },
+        {
+          "path": "inspection/recorded_checks.json",
+          "sha256": "9626ed67979749076fc7095bb7d68ec8bc97a3a12679c765ae691dd8b999757c",
+          "bytes": 70504,
+          "pointers": [
+            {
+              "pointer": "/source_revision",
+              "revision": "c3c45bc69b3ecd3f4c2e690710a5a06d55b851b3"
+            }
+          ],
+          "urlRevisions": [
+            "c3c45bc69b3ecd3f4c2e690710a5a06d55b851b3"
+          ]
+        }
+      ]
+    }
+  ],
+  "pages": {
+    "index.html": {
+      "notices": [
+        "current-index",
+        "historical-views",
+        "gated-access",
+        "historical-photographs",
+        "historical-real-time"
+      ],
+      "stripToFreezeBase": false
+    },
+    "drawings.html": {
+      "notices": [
+        "historical-source",
+        "gated-access"
+      ],
+      "stripToFreezeBase": true
+    },
+    "drawing-process.html": {
+      "notices": [
+        "historical-source",
+        "historical-derived",
+        "gated-access"
+      ],
+      "stripToFreezeBase": true
+    },
+    "photograph-clarifications.html": {
+      "notices": [
+        "historical-source",
+        "gated-access"
+      ],
+      "stripToFreezeBase": true
+    },
+    "real-time-recordings.html": {
+      "notices": [
+        "historical-source",
+        "gated-access"
+      ],
+      "stripToFreezeBase": true
+    },
+    "real-time-viewing.html": {
+      "notices": [
+        "historical-source",
+        "gated-access"
+      ],
+      "stripToFreezeBase": true
+    },
+    "inspection/index.html": {
+      "notices": [
+        "pinned-snapshot",
+        "gated-access"
+      ],
+      "stripToFreezeBase": true
+    },
+    "inspection/native.html": {
+      "notices": [
+        "historical-source",
+        "historical-derived",
+        "gated-access"
+      ],
+      "stripToFreezeBase": true
+    },
+    "google64f28502e33b1552.html": {
+      "notices": [],
+      "stripToFreezeBase": false,
+      "exempt": "site-verification"
+    }
+  }
+}

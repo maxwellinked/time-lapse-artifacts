@@ -1,3 +1,5 @@
+import { CURRENT_SOURCE } from "./source-notices.js?v=hf-v2.1.1-2ec2ff325edf";
+
 const DEFAULT_TIMEOUT_MS = 5_000;
 const DEFAULT_MAX_ATTEMPTS = 2;
 const DEFAULT_RETRY_DELAY_MS = 200;
@@ -9,6 +11,24 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^\d{2}:\d{2}$/;
 const CANONICAL_SOURCE_ROOT =
   "https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/resolve/";
+
+const CURRENT_INDEX_SCHEMA_VERSION = 2;
+const CURRENT_INDEX_CONTRACT = "tla-current-recording-index/v1";
+const WORK_ID_PATTERN = /^tlaw-[0-9a-f]{16}$/;
+const EVIDENCE_STATE_PATTERN = /^[a-z_]+(;[a-z_]+)*$/;
+// A device-filename start is a local wall-clock time with its declared UTC offset.
+const LOCAL_START_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const DEVICE_FILENAME_START_BASIS = "device_filename_interpreted_in_declared_timezone";
+const FINISH_LABEL_SCOPES = new Set([
+  "complete_drawing_or_group",
+  "historical_scope_unspecified",
+  "unknown",
+]);
+const RECORDING_START_BASES = new Set([
+  DEVICE_FILENAME_START_BASIS,
+  "not_in_timing_snapshot",
+  "unknown",
+]);
 
 export class RecordsDataError extends Error {
   constructor(message, { code, retryable = false, status = null, cause } = {}) {
@@ -101,6 +121,73 @@ export function validateRecordsPayload(payload, { allowLegacyMode = false } = {}
   return payload;
 }
 
+function isLocalStartTime(value) {
+  return typeof value === "string" && LOCAL_START_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
+}
+
+// The current layer (data/current/records.json) is built only from Hugging Face
+// release files verified against croissant.json. It must pass the strict base
+// contract and carry its work-link and timing qualifications unchanged.
+export function validateCurrentRecordsPayload(payload) {
+  validateRecordsPayload(payload);
+  if (payload.schemaVersion !== CURRENT_INDEX_SCHEMA_VERSION) {
+    invalidPayload("The current recording index has an unsupported schema version.");
+  }
+  if (payload.contract !== CURRENT_INDEX_CONTRACT) {
+    invalidPayload("The current recording index has an unexpected contract.");
+  }
+  if (payload.layer !== "current") {
+    invalidPayload("The recording index is not marked as the current layer.");
+  }
+  if (payload.sourceRevision !== CURRENT_SOURCE.revision) {
+    invalidPayload(
+      `The current recording index is not pinned to Hugging Face release ${CURRENT_SOURCE.tag}.`,
+    );
+  }
+
+  for (const record of payload.records) {
+    const id = record.recordId;
+    if (!WORK_ID_PATTERN.test(record.workId ?? "")) {
+      invalidPayload(`Record ${id} has an invalid work identity.`);
+    }
+    if (!isNonEmptyString(record.workLinkConfirmation)) {
+      invalidPayload(`Record ${id} has no work link confirmation state.`);
+    }
+    if (!EVIDENCE_STATE_PATTERN.test(record.workLinkEvidenceState ?? "")) {
+      invalidPayload(`Record ${id} has an invalid work link evidence state.`);
+    }
+    if (!REVISION_PATTERN.test(record.workLinkSourceHubRevision ?? "")) {
+      invalidPayload(`Record ${id} has an invalid work link source revision.`);
+    }
+    if (record.workLinkNotes !== null && !isNonEmptyString(record.workLinkNotes)) {
+      invalidPayload(`Record ${id} has an invalid work link qualification.`);
+    }
+    if (!FINISH_LABEL_SCOPES.has(record.finishLabelScope)) {
+      invalidPayload(`Record ${id} has an invalid finish label scope.`);
+    }
+    if (!RECORDING_START_BASES.has(record.recordingStartBasis)) {
+      invalidPayload(`Record ${id} has an invalid recording start basis.`);
+    }
+    if (record.recordingStartLocal !== null && !isLocalStartTime(record.recordingStartLocal)) {
+      invalidPayload(`Record ${id} has an invalid recording start time.`);
+    }
+    if (
+      (record.recordingStartLocal !== null) !==
+      (record.recordingStartBasis === DEVICE_FILENAME_START_BASIS)
+    ) {
+      invalidPayload(`Record ${id} has a recording start that contradicts its start basis.`);
+    }
+    if (!INTEGRITY_PATTERN.test(record.sourceSha256 ?? "")) {
+      invalidPayload(`Record ${id} has an invalid source SHA-256.`);
+    }
+    if (!Number.isSafeInteger(record.sizeBytes) || record.sizeBytes <= 0) {
+      invalidPayload(`Record ${id} has an invalid source size.`);
+    }
+  }
+
+  return payload;
+}
+
 function retryableStatus(status) {
   return status === 408 || status === 425 || status === 429 || status >= 500;
 }
@@ -146,10 +233,16 @@ export async function loadRecords(
     sleep = wait,
     random = Math.random,
     signal,
+    // Previously cached Standard indexes predate recordingMode. Keep their exact
+    // Standard source contract usable; current publication validation is strict.
+    validate = (value) => validateRecordsPayload(value, { allowLegacyMode: true }),
   } = {},
 ) {
   if (typeof fetchImpl !== "function") {
     throw new TypeError("A fetch implementation is required.");
+  }
+  if (typeof validate !== "function") {
+    throw new TypeError("validate must be a function.");
   }
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1) {
     throw new TypeError("maxAttempts must be a positive integer.");
@@ -197,9 +290,7 @@ export async function loadRecords(
           cause: error,
         });
       }
-      // Previously cached Standard indexes predate recordingMode. Keep their exact
-      // Standard source contract usable; current publication validation is strict.
-      return validateRecordsPayload(payload, { allowLegacyMode: true });
+      return validate(payload);
     } catch (error) {
       lastError = normalizeRequestError(error, {
         timedOut,
