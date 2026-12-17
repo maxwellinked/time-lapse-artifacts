@@ -11,7 +11,9 @@ const historicalProjection = read("data/sequence-insertions.json");
 const current = read("data/current/records.json");
 const previewStatus = read("previews/current-manifest.json");
 
-// SPEC section 1.5: the 24 records added in Hugging Face v2.1.1 (pending media).
+// SPEC section 1.5: the 24 records that are not in this site's historical index (c8a93d4)
+// and start with pending media. Hugging Face ingested them at v1.0.0 (b87799a); they are
+// in release v2.1.1 like every other current record.
 const PENDING_IDS = [
   "tla-89d2fd85324c1e63", "tla-cb240d213f09bf8d", "tla-51983192c92eb86e", "tla-c9322467d8d924bc",
   "tla-e2fc0acc065d4d79", "tla-79c3a912219503b8", "tla-e0fc6cfc158ab857", "tla-38add102fe7b297f",
@@ -119,7 +121,7 @@ test("a valid preview status decides pending media; an invalid one uses the fall
   }
 });
 
-test("the two new v2.1.1 sequence groups have 11 and 13 members", () => {
+test("the two sequence groups absent from the historical index have 11 and 13 members", () => {
   const members = (groupId) => [...archive.sequenceDetails]
     .filter(([, detail]) => detail.groupId === groupId)
     .map(([id, detail]) => ({ id, detail }));
@@ -131,6 +133,26 @@ test("the two new v2.1.1 sequence groups have 11 and 13 members", () => {
   assert.ok(second.every(({ detail }) => detail.sequenceSize === 13));
   // Together the two groups are exactly the 24 new records.
   assert.deepEqual(sorted([...first, ...second].map(({ id }) => id)), sorted(PENDING_IDS));
+});
+
+test("only current records carry the Hugging Face record qualification and evidence fields", () => {
+  const fields = ["recordNotes", "provenanceStatus", "evidenceMethod"];
+  const currentById = new Map(current.records.map((record) => [record.recordId, record]));
+  let historicalOnly = 0;
+  for (const record of archive.records) {
+    if (archive.layers.get(record.recordId) === "current") {
+      for (const field of fields) {
+        assert.ok(Object.hasOwn(record, field), `${record.recordId} ${field}`);
+        assert.equal(record[field], currentById.get(record.recordId)[field]);
+        assert.ok(record[field] === null || (typeof record[field] === "string" && record[field].length > 0));
+      }
+    } else {
+      // A historical-only record never borrows current evidence.
+      historicalOnly += 1;
+      for (const field of fields) assert.ok(!Object.hasOwn(record, field), `${record.recordId} ${field}`);
+    }
+  }
+  assert.equal(historicalOnly, 55);
 });
 
 test("historical-only sequence groups are namespaced: 8 groups holding 53 records", () => {

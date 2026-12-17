@@ -198,11 +198,11 @@ remains the authoritative source.
 |---|---|---|
 | `node --test tests/*.test.mjs`, `node tools/build-native-companions.mjs --check`, six `python3 -B tools/test-*.py` suites, `node tools/validate-image-dedup.mjs` | offline; required `validate` job | Unit and fixture tests, and offline consistency checks of the retained projections |
 | `node tools/build-current-index.mjs --check` | offline; required `validate` job | The source receipt equals the croissant hashes pinned in the builder; `data/current/records.json` has the right structure, rules and vocabularies; both media-status files are valid. No byte reproduction: the inputs are not in this repository, and the output says so. |
-| `node tools/build-projection-registry.mjs --check` | offline; required `validate` job | `data/projections.json` matches every registered file and the freeze base |
-| `node tools/apply-static-notices.mjs --check` | offline; required `validate` job | Each of the three static historical pages differs from its freeze-base bytes only by its notice block |
-| `node tools/validate.mjs` | offline; required `validate` job | Every site rule, including registry, freeze, current index, media partition and page notices |
-| `REQUIRE_PREVIEWS=1 node tools/validate.mjs` | offline; `validate` job except on push, and the preview workflow | The committed preview pack equals the historical previews plus the generated current ones |
-| `node tools/build-current-index.mjs --check --inputs <dir>` | needs the inputs; local, or the token-backed `pinned-reproduction` job | Byte reproduction: rebuilding from croissant-verified inputs gives exactly the committed `data/current/records.json` and receipt |
+| `node tools/build-projection-registry.mjs --check` | offline; required `validate` job | `data/projections.json` equals a fresh build from the `DEFINITIONS` in `tools/build-projection-registry.mjs` and matches every registered file and the freeze base |
+| `node tools/apply-static-notices.mjs --check` | offline; required `validate` job | Each of the three static historical pages differs from its freeze-base bytes only by its notice block; a byte-order mark on the page or the freeze base fails |
+| `node tools/validate.mjs` | offline; required `validate` job | Every site rule, including registry (it must equal the `DEFINITIONS` build), freeze, current index, media partition and page notices. It always fails on an unregistered preview, record anchor or provenance note (see [The freeze base](#the-freeze-base)). |
+| `REQUIRE_PREVIEWS=1 node tools/validate.mjs` | offline; `validate` job except on push, and the preview workflow | No historical or generated preview is missing, and the frozen manifest still describes the historical pack exactly. With the unconditional check, the committed preview set equals the historical previews plus the generated current ones. |
+| `node tools/build-current-index.mjs --check --inputs <dir>` | needs the inputs; local, or the token-backed `pinned-reproduction` job | Byte reproduction: rebuilding from croissant-verified inputs gives exactly the committed `data/current/records.json` and receipt. It passed in CI run 49985222197 on commit `8944a3d`. |
 | `python3 -B tools/test-pinned-reproduction.py`, `python3 -B tools/test-photo-selection-reproduction.py`, `python3 -B tools/build-reviewed-photographs.py --check`, `python3 -B tools/build-candidate-photographs.py --check` | token-backed `pinned-reproduction` job | The retained historical projections equal a rebuild from pinned Hugging Face git objects. The two replays compare against the freeze base; the photograph checks compare against the committed files. |
 | HTTP and git access probe | token-backed `hf-access` job | `HF_TOKEN` can read both datasets; prints only HTTP status codes and ref counts |
 
@@ -226,14 +226,38 @@ repository, and never commits them:
   in the `env` of the steps that need it.
 - For git, each step builds a Basic header from `hf:<token>`, masks it with
   `::add-mask::`, and passes it through `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_0`
-  and `GIT_CONFIG_VALUE_0`. It then unsets the token variable. Hugging Face git
-  over HTTPS accepts Basic authentication, not a Bearer header.
+  and `GIT_CONFIG_VALUE_0`. It then runs `unset HF_TOKEN basic`. That only
+  keeps the token out of the environment of the git commands the step starts;
+  it is not an isolation boundary, because `unset` does not clear the step
+  shell's own `/proc/<pid>/environ`. Hugging Face git over HTTPS accepts Basic
+  authentication, not a Bearer header. CI run 49978161084 confirmed both: 145
+  refs in the source repository and 17 in the derived repository with Basic,
+  none with Bearer.
+- Code fetched from Hugging Face never runs in a step that holds `HF_TOKEN`.
+  The pinned-reproduction job reads three pinned source-ledger guard tests
+  (`tools/wall_clock_declarations.py`, `tools/create_wall_clock_ledger.py` and
+  `tools/test_wall_clock_declarations.py` at the accepted source revision):
+  - **Fetch accepted source ledger guard tests** holds the token. It only
+    writes the three files with `git show` to
+    `$RUNNER_TEMP/accepted-source-wall-clock-tests/tools`.
+  - **Check accepted source ledger path and symlink guards on Linux** has no
+    `HF_TOKEN` and no git authentication in its `env`. It runs the two guard
+    tests from that directory.
+  - The revision comes from `data/confirmed-work-refresh.json` when it
+    exists, otherwise from `data/source-refresh.json`, and must be 40
+    lowercase hex characters. Both steps do nothing when
+    `data/source-refresh.json` does not exist.
+  - `tests/workflow-layered.test.mjs` enforces the split, both from the
+    workflow text and by running both steps in a sandbox.
 - HTTP downloads use a Bearer header.
   - `tools/hf-download.mjs` sends it only to `https://huggingface.co` and
     follows redirects itself.
   - It redacts the token and every URL from its messages.
-  - It keeps a download only when the bytes match the sha256 and size in
-    `SHA256SUMS`.
+  - It keeps a download only when its sha256 equals the record's line in
+    `SHA256SUMS` and its length equals the record's `size_bytes` in
+    `metadata.csv` (`SHA256SUMS` lists no sizes). The preview generator passes
+    both values from `data/current/records.json` (`sourceSha256` and
+    `sizeBytes`).
 - The token never appears in command arguments, URLs, git configuration files
   or logs.
 
@@ -252,8 +276,15 @@ How to add the secret is in the
 
 - Every historical projection is frozen at browser commit
   `7b03561c9c715d672bdbf2ace3437830da741366`.
-- `data/projections.json` lists 35 freeze roots, which held 3,821 files at that
-  commit.
+- `data/projections.json` lists 38 freeze roots, which held 3,824 files at that
+  commit. They include three browser scripts that the historical replays
+  generate: `assets/drawing-archive.js`, `assets/photograph-downloads.js` and
+  `assets/selected-fronts.js`. If a refresh tool rewrites any of them,
+  validation now fails, as for every other frozen file.
+- Both checks below also require `data/projections.json` to equal a fresh build
+  from the `DEFINITIONS` in `tools/build-projection-registry.mjs`. Editing the
+  JSON alone, for example to drop a root or widen a projection's
+  `allowedRevisions`, fails.
 - `node tools/validate.mjs` and `node tools/build-projection-registry.mjs --check`
   compare those roots with the freeze base. Only these additions are allowed:
   - `previews/current-manifest.json`
@@ -262,6 +293,12 @@ How to add the secret is in the
   - `assets/record-anchors/current-manifest.json`
   - `assets/record-anchors/tla-*.webp`
 - Any other change fails with `Frozen historical file changed: <status> <path>`.
+- An allowed addition must still be registered. `node tools/validate.mjs`
+  always fails, with or without `REQUIRE_PREVIEWS=1`, on a
+  `previews/tla-*.mp4` or `assets/record-anchors/tla-*.webp` of any size
+  whose record is neither historical nor listed as `generated` in its current
+  manifest. It also fails on a `previews/provenance/*.txt` that is not named
+  `<run id>-<run attempt>.txt`, the name `tools/publish-previews.sh` gives it.
 - Both checks need the freeze-base commit, so use a full-history checkout
   (`fetch-depth: 0` in CI). A shallow clone without it fails with
   `Freeze base <sha> is not available; fetch full history`.
@@ -275,7 +312,8 @@ retained display from the freeze base with `git show`, never from the working
 tree. Notice blocks and other page changes therefore cannot affect them. The
 replays prove that the freeze base equals a rebuild from Hugging Face. The
 offline freeze check proves that the working tree still equals the freeze base.
-Both are needed.
+Both are needed, which is why every replay output, including the three browser
+scripts above, is under a freeze root.
 
 ### Pending previews
 
@@ -285,6 +323,10 @@ Both are needed.
     one;
   - `generated`: none yet;
   - `pending`: 24 records, whose source requires approved Hugging Face access.
+    They were ingested on Hugging Face at v1.0.0
+    (`b87799a128b4e33a87b15c5ddffc0cf3823f6014`) and are in v2.1.1, but they
+    are not in this site's historical index (`c8a93d4`), so no public preview
+    was made for them earlier.
 - `assets/record-anchors/current-manifest.json` sorts the record anchors the
   same way.
 - A pending record has no preview or anchor file. Validation enforces this.
@@ -302,8 +344,8 @@ dispatch. Neither status file triggers it, which avoids a loop. Its steps:
    layered mode:
    - It downloads at most two sources at a time. Each needs its size plus 1 GiB
      of free temporary space; the 24 sources total about 38 GB.
-   - It verifies each source against `SHA256SUMS` and encodes from the local
-     copy.
+   - It verifies each source's sha256 against `SHA256SUMS` and its size
+     against `size_bytes` in `metadata.csv`, then encodes from the local copy.
    - It never touches the frozen historical pack.
 3. **Make anchors.** `node tools/generate-record-anchors.mjs` makes the anchor
    for each generated preview.
@@ -321,6 +363,8 @@ Merge only after the required `validate` check passes.
 - The frozen `previews/manifest.json` must still describe exactly the 1,419
   historical previews.
 - The committed `.mp4` set must equal those previews plus the `generated` ones.
+  The flag adds the check that none is missing; an unregistered `.mp4` of any
+  size fails even without it.
 - Pending records are allowed.
 
 Adding `REQUIRE_NO_PENDING=1` also requires that neither current manifest

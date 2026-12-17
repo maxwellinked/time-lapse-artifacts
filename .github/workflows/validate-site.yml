@@ -55,6 +55,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Check approved Hugging Face access
         id: access
         env:
@@ -167,7 +168,11 @@ jobs:
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
           unset HF_TOKEN basic
           python3 -B tools/test-pinned-reproduction.py -v
-      - name: Check accepted source ledger path and symlink guards on Linux
+      # Code fetched from Hugging Face never runs in a step that holds HF_TOKEN:
+      # `unset` does not clear a process's /proc/<pid>/environ. This step only
+      # writes the pinned test files to $RUNNER_TEMP with git; the next step,
+      # which gets no token and no git auth, runs them.
+      - name: Fetch accepted source ledger guard tests
         if: steps.access.outputs.available == 'true'
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -176,6 +181,8 @@ jobs:
           echo "::add-mask::$basic"
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
           unset HF_TOKEN basic
+          checkdir="$RUNNER_TEMP/accepted-source-wall-clock-tests"
+          rm -rf "$checkdir"
           if test -f data/source-refresh.json; then
             receipt=data/source-refresh.json
             if test -f data/confirmed-work-refresh.json; then
@@ -184,19 +191,20 @@ jobs:
             revision="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sourceRevision' "$receipt")"
             test "${#revision}" -eq 40
             case "$revision" in *[!a-f0-9]*) exit 1 ;; esac
-            checkdir="$RUNNER_TEMP/accepted-source-wall-clock-tests"
             mkdir -p "$checkdir/tools"
             for filename in wall_clock_declarations.py create_wall_clock_ledger.py test_wall_clock_declarations.py; do
               git -C "$HF_SOURCE_ROOT" show "$revision:tools/$filename" > "$checkdir/tools/$filename"
             done
-            (
-              cd "$checkdir"
-              # The fetched Hugging Face test code needs no credentials.
-              unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
-              python3 -B -m unittest \
-                tools.test_wall_clock_declarations.WallClockDeclarationTests.test_authoring_rejects_unsafe_output_paths_and_symlinks \
-                tools.test_wall_clock_declarations.WallClockDeclarationTests.test_unsafe_or_mismatched_receipt_fails
-            )
+          fi
+      - name: Check accepted source ledger path and symlink guards on Linux
+        if: steps.access.outputs.available == 'true'
+        run: |
+          checkdir="$RUNNER_TEMP/accepted-source-wall-clock-tests"
+          if test -f data/source-refresh.json; then
+            cd "$checkdir"
+            python3 -B -m unittest \
+              tools.test_wall_clock_declarations.WallClockDeclarationTests.test_authoring_rejects_unsafe_output_paths_and_symlinks \
+              tools.test_wall_clock_declarations.WallClockDeclarationTests.test_unsafe_or_mismatched_receipt_fails
           fi
 
   hf-access:

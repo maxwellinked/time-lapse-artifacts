@@ -60,7 +60,12 @@ A future proxy release should remove audio by default while preserving the archi
 
 A DOI-backed snapshot is now available. DOI [10.57967/hf/10529](https://doi.org/10.57967/hf/10529) identifies the **September 20, 2026 snapshot** (845 indexed video files; Hugging Face revision `f6d92df`). For reproducibility, cite the exact Hugging Face repository revision used. The DOI identifies that snapshot and does not automatically identify later changes on the moving `main` branch.
 
-Two DOIs are now preserved: [10.57967/hf/10529](https://doi.org/10.57967/hf/10529) and [10.57967/hf/10449](https://doi.org/10.57967/hf/10449). Part I of `LICENSE` at v2.1.1 lists both, together with tag `v1.0.0` at `b87799a128b4e33a87b15c5ddffc0cf3823f6014`. The release v2.1.1 citation in `croissant.json` cites commit `2ec2ff325edffc171e942148c8123b00940f7a32` with DOI 10.57967/hf/10529. Hugging Face does not yet state which DOI identifies which release; this is follow-up 2 in [the v2.1.1 sync record](docs/hf-v2.1.1-sync.md#hugging-face-follow-ups). Until it does, cite the exact revision together with the DOI. The cited files require approved Hugging Face access.
+Two DOIs are now preserved. Hugging Face states which snapshot each identifies, in the public dataset README ([lines 475–478 at `98d913b`](https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/blob/98d913b7e143c6298c6581c9d13ea7239a5350ee/README.md#L475-L478)) and in the `preserved_dois` of `releases/RELEASE_TRANSITION_V2.0.0.json`:
+
+- DOI [10.57967/hf/10529](https://doi.org/10.57967/hf/10529): the September 20, 2026 snapshot (845 indexed video files; revision `f6d92df35b8f9dd25e6ecd5289c73262080b0324`).
+- DOI [10.57967/hf/10449](https://doi.org/10.57967/hf/10449): the v0.5.1 snapshot (709 indexed video files; revision `0bbf65fc3024b412c76cd0e0076fce02618e4715`).
+
+Part I of `LICENSE` at v2.1.1 lists both DOIs, together with tag `v1.0.0` at `b87799a128b4e33a87b15c5ddffc0cf3823f6014`. The release v2.1.1 citation in `croissant.json` cites commit `2ec2ff325edffc171e942148c8123b00940f7a32` but reuses DOI 10.57967/hf/10529, which Hugging Face itself assigns to the September 20, 2026 snapshot; no DOI identifies v2.1.1. This is follow-up 2 in [the v2.1.1 sync record](docs/hf-v2.1.1-sync.md#hugging-face-follow-ups). Cite v2.1.1, or any other revision you used, by its exact commit, and give a DOI only for the snapshot it identifies. The cited files, apart from the repository-root `README.md` and `LICENSE`, require approved Hugging Face access.
 
 ### BibTeX Format
 

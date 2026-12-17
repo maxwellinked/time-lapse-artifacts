@@ -162,6 +162,17 @@ export function validateCurrentRecordsPayload(payload) {
     if (record.workLinkNotes !== null && !isNonEmptyString(record.workLinkNotes)) {
       invalidPayload(`Record ${id} has an invalid work link qualification.`);
     }
+    // metadata.csv notes, provenance_status and evidence_method, verbatim; null when
+    // blank. Their vocabularies are not closed, so any non-empty string is kept.
+    if (record.recordNotes !== null && !isNonEmptyString(record.recordNotes)) {
+      invalidPayload(`Record ${id} has an invalid record qualification.`);
+    }
+    if (record.provenanceStatus !== null && !isNonEmptyString(record.provenanceStatus)) {
+      invalidPayload(`Record ${id} has an invalid provenance status.`);
+    }
+    if (record.evidenceMethod !== null && !isNonEmptyString(record.evidenceMethod)) {
+      invalidPayload(`Record ${id} has an invalid evidence method.`);
+    }
     if (!FINISH_LABEL_SCOPES.has(record.finishLabelScope)) {
       invalidPayload(`Record ${id} has an invalid finish label scope.`);
     }

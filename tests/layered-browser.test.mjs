@@ -5,7 +5,8 @@ import { webcrypto } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import {
-  NOTICE_TEXTS, UI_TEXTS, confirmationLabel, evidenceStateLabels, finishScopeLabel, recordingModeLabel, startBasisLabel,
+  HISTORICAL_LAYER_REVISION, NOTICE_TEXTS, SOURCE_EVENTS, UI_TEXTS, confirmationLabel, evidenceStateLabels, finishScopeLabel,
+  recordingModeLabel, startBasisLabel,
 } from "../assets/source-notices.js";
 import { composeArchive } from "../assets/archive-layers.js";
 import { extendVisibleCount, getRecordingPart } from "../assets/record-sequences.js";
@@ -149,6 +150,20 @@ test("a pending card requests no preview or anchor and states why its preview is
   assert.equal(currentCard.querySelector(".record-preview").classList.contains("is-pending"), false);
 });
 
+test("a pending card keeps the frame shape of its record, like a public preview", () => {
+  const pendingIds = [...archive.pendingMedia];
+  const pendingRecords = archive.records.filter((record) => archive.pendingMedia.has(record.recordId));
+  assert.equal(pendingRecords.length, pendingIds.length);
+  assert.ok(pendingRecords.every((record) => record.orientation === "landscape"), "all pending recordings are landscape");
+  const portrait = { ...pendingRecord, recordId: "tla-0000000000000000", orientation: "portrait" };
+  const { cards } = gridHarness([pendingRecord, portrait], { pending: new Set([pendingRecord.recordId, portrait.recordId]) });
+  const [landscapeShell, portraitShell] = cards.map((card) => card.querySelector(".record-preview"));
+  assert.equal(landscapeShell.classList.contains("landscape"), true);
+  assert.equal(landscapeShell.classList.contains("is-pending"), true);
+  assert.equal(portraitShell.classList.contains("landscape"), false);
+  assert.equal(portraitShell.classList.contains("is-pending"), true);
+});
+
 test("a historical-only card shows its badge and accessible suffix; current cards show neither", () => {
   const { cards, prepared } = gridHarness([historicalRecord, currentRecord]);
   const [historicalCard, currentCard] = cards;
@@ -197,10 +212,12 @@ test("the featured recording is the newest record with a public preview", () => 
   assert.deepEqual(fallback.prepared, []);
   assert.deepEqual(fallback.opened, [onlyPending[0].recordId]);
   assert.equal(fallback.shell.classList.contains("is-pending"), true);
+  assert.equal(fallback.shell.classList.contains("landscape"), onlyPending[0].orientation === "landscape");
+  assert.equal(fallback.shell.classList.contains("landscape"), true);
   assert.equal(fallback.shell.querySelector(".preview-fallback small, .load-state").textContent, UI_TEXTS.pendingPreviewLabel);
 });
 
-function dialogHarness(record, { sequenceDetails = new Map(), anchorSrc } = {}) {
+function dialogHarness(record, { sequenceDetails = new Map(), anchorSrc, nativeUrl = null } = {}) {
   const calls = { prepared: [], pending: [], reset: 0, reference: [] };
   const names = ["dialogRecordId", "dialogAnchor", "dialogTitle", "dialogFilename", "dialogHash", "dialogSource", "dialogSourceTop",
     "dialogNativeInspection", "dialogMetadata", "previousRecord", "nextRecord", "dialogPreview", "dialogMediaRole",
@@ -212,12 +229,14 @@ function dialogHarness(record, { sequenceDetails = new Map(), anchorSrc } = {}) 
   const state = { ready: true, filtered: archive.records, sequenceDetails, pendingMedia: archive.pendingMedia, recordLayers: archive.layers };
   const context = {
     state, elements, UI_TEXTS, recordingModeLabel, confirmationLabel, evidenceStateLabels, finishScopeLabel, startBasisLabel,
-    ...formatters, nativeInspectionUrl: () => null, metadataRow: (name, value) => ({ name, value }),
+    ...formatters, nativeInspectionUrl: () => nativeUrl, metadataRow: (name, value) => ({ name, value }),
     relatedRecordings: { open() {} }, resetDialogVideo: () => { calls.reset += 1; },
     preparePreview: (shell, target, immediate) => calls.prepared.push([shell, target.recordId, immediate]),
-    markPreviewPending: (shell) => calls.pending.push(shell), renderReference: (target) => calls.reference.push(target.recordId),
+    markPreviewPending: (shell, target) => calls.pending.push([shell, target?.recordId]),
+    renderReference: (target) => calls.reference.push(target.recordId),
   };
-  runInNewContext(`${between("function renderDialog(record)", "function openRecord(record")}\nrenderDialog(record)`, { ...context, record });
+  runInNewContext(`${topLevelFunction("optionalRow")}\n${between("function renderDialog(record)", "function openRecord(record")}\nrenderDialog(record)`,
+    { ...context, record });
   const rows = elements.dialogMetadata.rows;
   return { elements, calls, rows, names: rows.map((row) => row.name), value: (name) => rows.find((row) => row.name === name)?.value };
 }
@@ -225,10 +244,14 @@ function dialogHarness(record, { sequenceDetails = new Map(), anchorSrc } = {}) 
 const SHARED_ROWS = ["Index layer", "Recording mode", "Acquisition protocol", "Finish date", "Finish time", "Instrument", "Medium",
   "Surface", "Dimensions", "Encoded video duration"];
 
+// Rows for the metadata.csv record-level evidence of a current record, shown only when present.
+const qualificationRows = (record) => [["Record qualification", "recordNotes"], ["Provenance status", "provenanceStatus"],
+  ["Evidence method", "evidenceMethod"]].filter(([, key]) => typeof record[key] === "string").map(([name]) => name);
+
 test("a current record's dialog shows its layer, public preview and the current work and timing rows", () => {
   const ui = dialogHarness(currentRecord);
-  assert.deepEqual(ui.names, [...SHARED_ROWS, "Work identity", "Work link", "Work link evidence", "Work link qualification",
-    "Finish label scope", "Recording start (device filename)", "Recording start basis"]);
+  assert.deepEqual(ui.names, [...SHARED_ROWS, ...qualificationRows(currentRecord), "Work identity", "Work link", "Work link evidence",
+    "Work link qualification", "Finish label scope", "Recording start (device filename)", "Recording start basis"]);
   assert.equal(ui.value("Index layer"), UI_TEXTS.indexLayerCurrent);
   assert.equal(ui.value("Recording mode"), recordingModeLabel(currentRecord.recordingMode));
   assert.equal(ui.value("Recording mode"), "Time-lapse");
@@ -254,6 +277,56 @@ test("a current record's dialog shows its layer, public preview and the current 
   assert.ok(!plain.names.includes("Work link qualification"));
   assert.equal(plain.value("Recording start (device filename)"), UI_TEXTS.recordingStartNotEstablished);
   assert.equal(plain.value("Recording start basis"), startBasisLabel(plainCurrentRecord.recordingStartBasis));
+});
+
+test("a current record's dialog shows the record qualification and evidence verbatim, and hides them when absent", () => {
+  const notes = "Synthetic shortened derivative; not represented as a full-duration master. confirmation_sha256=" + "a".repeat(64) + ";";
+  const qualified = { ...currentRecord, recordNotes: notes, provenanceStatus: "synthetic_status_token", evidenceMethod: "synthetic_method_token" };
+  const ui = dialogHarness(qualified);
+  const at = ui.names.indexOf("Encoded video duration");
+  assert.deepEqual(ui.names.slice(at, at + 5), ["Encoded video duration", "Record qualification", "Provenance status", "Evidence method", "Work identity"]);
+  assert.equal(ui.value("Record qualification"), notes);
+  assert.equal(ui.value("Provenance status"), "synthetic_status_token", "raw value, no invented label");
+  assert.equal(ui.value("Evidence method"), "synthetic_method_token", "raw value, no invented label");
+
+  const blank = dialogHarness({ ...currentRecord, recordNotes: null, provenanceStatus: null, evidenceMethod: null });
+  const absentRecord = { ...currentRecord };
+  for (const key of ["recordNotes", "provenanceStatus", "evidenceMethod"]) delete absentRecord[key];
+  const absent = dialogHarness(absentRecord);
+  for (const view of [blank, absent]) {
+    for (const name of ["Record qualification", "Provenance status", "Evidence method"]) assert.ok(!view.names.includes(name), name);
+    assert.ok(view.names.includes("Work identity"));
+  }
+  const onlyNotes = dialogHarness({ ...currentRecord, recordNotes: notes, provenanceStatus: null, evidenceMethod: null });
+  assert.ok(onlyNotes.names.includes("Record qualification") && !onlyNotes.names.includes("Provenance status"));
+
+  // Historical-only records have no current values, even if a field were present.
+  const historicalView = dialogHarness({ ...historicalRecord, recordNotes: notes, provenanceStatus: "x", evidenceMethod: "y" });
+  assert.deepEqual(historicalView.names, SHARED_ROWS);
+});
+
+test("a shortened derivative is shown with its Hugging Face qualification and is not called a full recording", () => {
+  const derivative = archive.records.find((record) => record.recordId === "tla-c043b4f55b583c4e");
+  assert.ok(derivative && archive.layers.get(derivative.recordId) === "current");
+  assert.match(derivative.recordNotes, /not represented as a full-duration master/);
+  const ui = dialogHarness(derivative);
+  assert.equal(ui.value("Record qualification"), derivative.recordNotes);
+  assert.equal(ui.value("Provenance status"), derivative.provenanceStatus);
+  assert.equal(ui.value("Evidence method"), derivative.evidenceMethod);
+  assert.doesNotMatch(ui.elements.dialogMediaRole.textContent, /full recording/);
+});
+
+test("the native-frame link of a dialog is labelled as a historical pinned derived pack", () => {
+  const url = `inspection/native.html?record=${currentRecord.recordId}`;
+  const linked = dialogHarness(currentRecord, { nativeUrl: url });
+  assert.equal(linked.elements.dialogNativeInspection.hidden, false);
+  assert.equal(linked.elements.dialogNativeInspection.href, url);
+  assert.equal(linked.elements.dialogNativeInspection.textContent, UI_TEXTS.nativeInspectionLink);
+  assert.match(UI_TEXTS.nativeInspectionLink, /historical/);
+  assert.match(UI_TEXTS.nativeInspectionLink, /pinned derived pack/);
+  assert.match(UI_TEXTS.currentRecordNotice, /native-frame details shown with it come from historical projections/);
+  const unlinked = dialogHarness(currentRecord);
+  assert.equal(unlinked.elements.dialogNativeInspection.hidden, true);
 });
 
 test("the recording-mode row comes from the record, not a fixed label", () => {
@@ -284,7 +357,7 @@ test("a pending record's dialog requests no preview or anchor and explains the m
     assert.equal(view.elements.dialogMediaNotice.textContent, UI_TEXTS.pendingMediaNotice);
     assert.equal(view.elements.dialogLayerNotice.textContent, UI_TEXTS.currentRecordNotice);
     assert.deepEqual(view.calls.prepared, []);
-    assert.deepEqual(view.calls.pending, [view.elements.dialogPreview]);
+    assert.deepEqual(view.calls.pending, [[view.elements.dialogPreview, pendingRecord.recordId]]);
     assert.equal(view.value("Index layer"), UI_TEXTS.indexLayerCurrent);
     assert.equal(view.value("Work identity"), pendingRecord.workId);
   }
@@ -323,7 +396,7 @@ test("a current record outside the historical photograph projection is not repor
   assert.deepEqual([elements.referenceRole.textContent, elements.referenceStatus.textContent], referenceExclusion({ workId: null }));
 });
 
-test("the full-recording error states the access requirement, or the decode failure for code 3", () => {
+test("the source-recording error states the access requirement, or the decode failure for code 3", () => {
   const listener = app.slice(app.indexOf('elements.fullVideo.addEventListener("error"'));
   const statement = listener.slice(0, listener.indexOf("\n});") + 4);
   assert.ok(statement.startsWith('elements.fullVideo.addEventListener("error"'));
@@ -357,7 +430,10 @@ test("a pending shell cancels an earlier preview load and a later preview clears
   api.preparePreview(shell, currentRecord, true);
   assert.equal(video.src, `previews/${currentRecord.recordId}.mp4`);
   const canplay = video.listeners.get("canplay");
-  api.markPreviewPending(shell);
+  api.markPreviewPending(shell, pendingRecord);
+  assert.equal(shell.classList.contains("landscape"), pendingRecord.orientation === "landscape");
+  api.markPreviewPending(shell, { ...pendingRecord, orientation: "portrait" });
+  assert.equal(shell.classList.contains("landscape"), false);
   assert.equal(video.src, undefined);
   assert.equal(context.previewObserver.observed.has(shell), false);
   assert.equal(shell.dataset.previewUrl, undefined);
@@ -422,6 +498,10 @@ test("index.html adds the dialog, media and card elements the browser fills in",
 
 test("index.html drops the old media role and adds no image", () => {
   assert.ok(!html.includes("Motion preview · full recording available"));
+  // The Hugging Face file may be a shortened derivative, so it is the source recording.
+  assert.doesNotMatch(html, /full recording/i);
+  assert.match(html, /<button type="button" class="load-video-button" id="load-full-video">\s*Load source recording <span aria-hidden="true">▶<\/span>\s*<\/button>/);
+  assert.equal(html.split(`<a id="dialog-native-inspection" hidden>${UI_TEXTS.nativeInspectionLink}</a>`).length - 1, 1);
   const images = (text) => text.split("<img").length - 1;
   assert.equal(images(html), images(freezeBase("index.html")));
 });
@@ -472,4 +552,88 @@ test("the stylesheet styles the new elements without the removed warm accent", (
   assert.match(css, /\.record-anchor-image,\s*\.dialog-record-anchor \{[^}]*display: block;/);
   assert.match(css, /\.record-anchor-image\[hidden\] \{\s*visibility: hidden;\s*\}/);
   assert.match(css, /\.dialog-record-anchor\[hidden\] \{\s*display: none;\s*\}/);
+});
+
+test("the pending notice matches the data: Hugging Face v1.0.0 records that the historical index of this site lacks", () => {
+  const source = SOURCE_EVENTS["source-v2.0.0"];
+  const historicalIds = new Set(historical.records.map((record) => record.recordId));
+  const pending = current.records.filter((record) => archive.pendingMedia.has(record.recordId));
+  assert.equal(pending.length, archive.pendingMedia.size);
+  assert.ok(pending.length > 0);
+  for (const record of pending) {
+    assert.equal(record.workLinkSourceHubRevision, source.retainedRevision, `${record.recordId} links at the v1.0.0 commit`);
+    assert.equal(historicalIds.has(record.recordId), false, `${record.recordId} is not in the historical index`);
+  }
+  assert.equal(historical.sourceRevision, HISTORICAL_LAYER_REVISION);
+  assert.equal(source.retainedTag, "v1.0.0");
+  assert.ok(UI_TEXTS.pendingMediaNotice.includes(source.retainedRevision) && UI_TEXTS.pendingMediaNotice.includes(HISTORICAL_LAYER_REVISION));
+  assert.doesNotMatch(UI_TEXTS.pendingMediaNotice, /added in Hugging Face v2\.1\.1/);
+});
+
+// CSS helpers: declarations of every rule whose selector list contains `selector`.
+function cssRules(selector) {
+  const bodies = [];
+  for (const match of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = match[1].split(",").map((part) => part.trim());
+    if (selectors.includes(selector)) bodies.push(match[2]);
+  }
+  return bodies;
+}
+function mediaBlock(query) {
+  const start = css.indexOf(`@media ${query} {`);
+  assert.ok(start >= 0, query);
+  let depth = 0;
+  for (let index = css.indexOf("{", start); index < css.length; index += 1) {
+    if (css[index] === "{") depth += 1;
+    if (css[index] === "}" && --depth === 0) return css.slice(start, index + 1);
+  }
+  throw new Error(`unterminated ${query}`);
+}
+const declares = (selector, property, value) => cssRules(selector).some((body) =>
+  new RegExp(`(^|;|\\n)\\s*${property}:\\s*${value.replace(/[()]/g, "\\$&")}\\s*(;|$)`).test(body));
+
+test("dialog metadata values wrap inside their column at every width", () => {
+  assert.ok(declares(".metadata-list dd", "min-width", "0"));
+  assert.ok(declares(".metadata-list dd", "overflow-wrap", "anywhere"));
+  assert.ok(declares(".metadata-list div", "grid-template-columns", "140px minmax(0, 1fr)"));
+  assert.match(mediaBlock("(max-width: 540px)"), /\.metadata-list div \{\s*grid-template-columns: 116px minmax\(0, 1fr\);\s*\}/);
+  assert.doesNotMatch(css, /grid-template-columns: (140|116)px 1fr/);
+  assert.ok(declares(".dialog-information", "grid-template-columns", "minmax(0, 1fr) minmax(0, 1fr)"));
+  assert.match(mediaBlock("(max-width: 760px)"), /\.dialog-information \{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
+  assert.ok(cssRules(".dialog-information").every((body) => !/grid-template-columns: 1fr/.test(body)));
+  assert.ok(declares(".media-notice", "overflow-wrap", "anywhere"), "the pending notice quotes full commits");
+});
+
+test("a card's identity row wraps, so the Historical record badge stays inside the card", () => {
+  assert.ok(declares(".record-identity", "flex-wrap", "wrap"));
+  assert.ok(declares(".record-part", "min-width", "0"));
+  assert.ok(declares(".record-layer", "white-space", "nowrap"));
+});
+
+function themeColors(selector) {
+  const body = cssRules(selector)[0];
+  assert.ok(body, selector);
+  return Object.fromEntries([...body.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})/g)].map(([, name, value]) => [name, value]));
+}
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+test("the Historical record badge and the pending stripes stay legible in both themes", () => {
+  assert.ok(declares(".record-layer", "color", "var(--muted)"));
+  const stripes = cssRules(".preview-shell.is-pending").join("\n");
+  assert.match(stripes, /repeating-linear-gradient\(135deg, var\(--surface\) 0 14px, var\(--surface-raised\) 14px 28px\)/);
+  assert.doesNotMatch(stripes, /--video/);
+  assert.ok(declares(".preview-shell.is-pending .preview-fallback strong", "color", "var(--ink)"));
+  for (const theme of [":root", 'html[data-theme="light"]']) {
+    const colors = themeColors(theme);
+    assert.ok(contrast(colors.muted, colors.paper) >= 4.5, `${theme} badge contrast ${contrast(colors.muted, colors.paper).toFixed(2)}`);
+    assert.ok(contrast(colors.surface, colors["surface-raised"]) < 1.2, `${theme} stripes are two close tones`);
+    for (const tone of ["surface", "surface-raised"]) {
+      assert.ok(contrast(colors.ink, colors[tone]) >= 4.5, `${theme} year label on --${tone}`);
+    }
+  }
 });

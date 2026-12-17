@@ -153,10 +153,21 @@
     "derived-v2.0.0": {
       "repository": "maxwellinked/time-lapse-artifacts-derived",
       "tag": "v2.0.0",
-      "revision": null,
-      "revisionPrefix": "f0e8021e",
+      "revision": "f0e8021e8586016ea2cbace7a3c265d07adb396e",
       "date": null,
-      "retainedRevision": "85f7583c79618794048faa58fb8259b589a50e39"
+      "retainedRevision": "85f7583c79618794048faa58fb8259b589a50e39",
+      "evidence": {
+        "repository": "maxwellinked/time-lapse-artifacts",
+        "revision": "2ec2ff325edffc171e942148c8123b00940f7a32",
+        "path": "ADDITIONAL_PERMISSIONS.md",
+        "section": "3(a)",
+        "croissantFileObject": "file-additional-permissions",
+        "sha256": "af99c4f820342a33cf1b8d18838cbd8d4554e9ea479446ea8bef579daa05640f",
+        "bytes": 11744,
+        "states": [
+          "revision"
+        ]
+      }
     }
   },
   "freeze": {
@@ -185,6 +196,9 @@
       "assets/record-anchors/",
       "assets/visual-anchors/",
       "assets/native-inspection-index.js",
+      "assets/drawing-archive.js",
+      "assets/photograph-downloads.js",
+      "assets/selected-fronts.js",
       "reference-previews/",
       "selected-fronts/",
       "reviewed-photographs/",
@@ -223,8 +237,8 @@
       "files": [
         {
           "path": "data/current/records.json",
-          "sha256": "fca53ad4c9f3544aebf7a42f8a8f746a53a8aae73b54cd8066d357cbb0ce2005",
-          "bytes": 2441400,
+          "sha256": "51bd53c0fe42b222dbf91fd3e479fbd3f13cc870a086392763fb9aa9dccd9300",
+          "bytes": 3150698,
           "pointers": [
             {
               "pointer": "/sourceRevision",
@@ -245,8 +259,8 @@
         },
         {
           "path": "data/current/source-receipt.json",
-          "sha256": "4f51806688796df4148aa8365d465ccaff7f1402f42bb0fa955ef371e224b10b",
-          "bytes": 6055,
+          "sha256": "f2dab77580f7a2385d168df883175a121494106939c1daa2f5e5f4d101950d58",
+          "bytes": 6384,
           "pointers": [
             {
               "pointer": "/sourceRevision",
@@ -801,8 +815,7 @@
       "id": "drawing-process",
       "status": "historical",
       "events": [
-        "source-v2.0.0",
-        "derived-v2.0.0"
+        "source-v2.0.0"
       ],
       "disposition": "retained_unchanged",
       "prunedCollections": [
@@ -1010,7 +1023,6 @@
     "drawing-process.html": {
       "notices": [
         "historical-source",
-        "historical-derived",
         "gated-access"
       ],
       "stripToFreezeBase": true

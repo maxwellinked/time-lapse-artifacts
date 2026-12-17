@@ -4,7 +4,7 @@
 // origin https://huggingface.co. Redirects are followed by hand so the header
 // is never forwarded to a CDN or any other host, and every hop must be HTTPS.
 // The body is streamed to <dest>.part while it is hashed; it becomes <dest>
-// only when its SHA-256 and length equal the values published in SHA256SUMS.
+// only when its SHA-256 matches SHA256SUMS and its length metadata.csv size_bytes.
 // Every thrown message passes through redact(), so it names the record but
 // never the token, a request header or any URL.
 import { createHash } from "node:crypto";

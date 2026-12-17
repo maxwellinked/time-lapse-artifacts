@@ -13,7 +13,7 @@
 //
 // Outputs, in write order:
 //   data/current/source-receipt.json             derived from the pin alone
-//   data/current/records.json                    the current index (26 fields per record)
+//   data/current/records.json                    the current index (29 fields per record)
 //   previews/current-manifest.json               media status (see tools/current-media.mjs)
 //   assets/record-anchors/current-manifest.json  anchor status
 //
@@ -127,7 +127,8 @@ export const V2_1_1_PIN = deepFreeze({
       use: "input",
       note:
         "Must declare every observed recording_mode, acquisition_protocol_version, recording_start_basis " +
-        "and finish_label_scope value. Not projected.",
+        "and finish_label_scope value. It declares the notes, provenance_status and evidence_method columns " +
+        "but no closed vocabulary for them. Not projected.",
     },
     {
       id: "file-license",
@@ -184,8 +185,10 @@ export const V2_1_1_PIN = deepFreeze({
       sha256: "6efa6ce9e877d7f5a8621b000b5e3f203bcf2dde8913736249ac28893c6a289e",
       bytes: 15503,
       note:
-        "Not parsed: explicit sequence evidence for the 24 recordings new at v2.1.1. Croissant does not " +
-        "hash-bind it, so records.json carries no sequence fields from it.",
+        "Not parsed: explicit sequence evidence for the 24 recordings of two 14x17 drawings that are not in " +
+        "this site's historical index (c8a93d435ebd3e32f6041611102df59e09c84942). They were ingested on " +
+        "Hugging Face at v1.0.0 (commit b87799a128b4e33a87b15c5ddffc0cf3823f6014) and are in release v2.1.1. " +
+        "Croissant does not hash-bind this file, so records.json carries no sequence fields from it.",
     },
     {
       path: "Work_Identity/README.md",
@@ -249,11 +252,17 @@ const EVIDENCE_TOKENS = new Set([
 const OWNER_CONFIRMED = "owner_confirmed";
 const DECLARED_FIELDS = ["acquisition_protocol_version", "finish_label_scope", "recording_mode", "recording_start_basis"];
 const VOCABULARY_DEFINITION_PATH = "Work_Identity/README.md";
+// SCHEMA.md declares the provenance_status and evidence_method columns of
+// metadata.csv ("Current relationship status", "Primary evidence used for the
+// status") and names observed values in an open "include" list, but defines no
+// value and declares no closed vocabulary for them.
+const COLUMN_DECLARATION_PATH = "SCHEMA.md";
 const RECORD_KEYS = [
   "recordId", "rowIndex", "videoUrl", "sourceUrl", "filename", "date", "time", "tool", "medium", "support",
   "dimensions", "durationSeconds", "orientation", "recordingMode", "captureType", "integrityReference",
   "sourceSha256", "sizeBytes", "workId", "workLinkConfirmation", "workLinkEvidenceState",
   "workLinkSourceHubRevision", "workLinkNotes", "finishLabelScope", "recordingStartLocal", "recordingStartBasis",
+  "recordNotes", "provenanceStatus", "evidenceMethod",
 ];
 const PAYLOAD_KEYS = [
   "schemaVersion", "contract", "layer", "sourceRepository", "sourceRevision", "sourceTag", "collection",
@@ -616,7 +625,10 @@ function expectedSourceInputs(pin) {
   );
 }
 
-function observedVocabularies(evidenceStates, confirmations) {
+// Records the observed values of vocabularies that no hash-bound file defines.
+// Blank metadata cells (null in records.json) are not values.
+function observedVocabularies(evidenceStates, confirmations, provenanceStatuses, evidenceMethods) {
+  const present = (values) => sortedUnique(values.filter((value) => value !== null && value !== ""));
   return {
     "work_record_links.evidence_state": {
       observed: sortedUnique(evidenceStates.flatMap((value) => value.split(";"))),
@@ -626,6 +638,16 @@ function observedVocabularies(evidenceStates, confirmations) {
     "work_record_links.owner_confirmation_state": {
       observed: sortedUnique(confirmations),
       definitionPath: VOCABULARY_DEFINITION_PATH,
+      hashBound: false,
+    },
+    "metadata.provenance_status": {
+      observed: present(provenanceStatuses),
+      definitionPath: COLUMN_DECLARATION_PATH,
+      hashBound: false,
+    },
+    "metadata.evidence_method": {
+      observed: present(evidenceMethods),
+      definitionPath: COLUMN_DECLARATION_PATH,
       hashBound: false,
     },
   };
@@ -713,6 +735,10 @@ export function buildCurrentIndex(bytes, pin = V2_1_1_PIN) {
       finishLabelScope: values.finish_label_scope,
       recordingStartLocal: values.recording_start_local || null,
       recordingStartBasis: values.recording_start_basis,
+      // Record-level evidence and qualification, verbatim; a blank cell is null.
+      recordNotes: values.notes || null,
+      provenanceStatus: values.provenance_status || null,
+      evidenceMethod: values.evidence_method || null,
     };
   });
   records.sort(compareNewestFirst);
@@ -735,6 +761,8 @@ export function buildCurrentIndex(bytes, pin = V2_1_1_PIN) {
     undeclaredVocabularies: observedVocabularies(
       links.map(({ values }) => values.evidence_state),
       links.map(({ values }) => values.owner_confirmation_state),
+      rows.map(({ values }) => values.provenance_status),
+      rows.map(({ values }) => values.evidence_method),
     ),
     counts,
     records,
@@ -811,8 +839,8 @@ export function validateCurrentIndexStructure(payload, pin = V2_1_1_PIN) {
     if (record.workLinkConfirmation !== OWNER_CONFIRMED) throw invalid("workLinkConfirmation");
     if (!evidenceStateIsValid(record.workLinkEvidenceState)) throw invalid("workLinkEvidenceState");
     if (!REVISION_HEX.test(record.workLinkSourceHubRevision ?? "")) throw invalid("workLinkSourceHubRevision");
-    if (record.workLinkNotes !== null && (typeof record.workLinkNotes !== "string" || !record.workLinkNotes)) {
-      throw invalid("workLinkNotes");
+    for (const field of ["workLinkNotes", "recordNotes", "provenanceStatus", "evidenceMethod"]) {
+      if (record[field] !== null && (typeof record[field] !== "string" || !record[field])) throw invalid(field);
     }
     if (record.time === "") throw invalid("time");
     for (const [set, value, field] of [
@@ -846,9 +874,11 @@ export function validateCurrentIndexStructure(payload, pin = V2_1_1_PIN) {
   const vocabularies = observedVocabularies(
     payload.records.map((record) => record.workLinkEvidenceState),
     payload.records.map((record) => record.workLinkConfirmation),
+    payload.records.map((record) => record.provenanceStatus),
+    payload.records.map((record) => record.evidenceMethod),
   );
   if (!sameJson(payload.undeclaredVocabularies, vocabularies)) {
-    throw new Error(`${label} undeclaredVocabularies differ from the observed link values`);
+    throw new Error(`${label} undeclaredVocabularies differ from the observed values`);
   }
   return payload;
 }

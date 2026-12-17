@@ -17,6 +17,7 @@ import {
   pageNoticeProblems,
   pendingMediaMessage,
   staticTextProblems,
+  unregisteredMediaProblems,
 } from "../tools/validation-helpers.mjs";
 
 const dataset = "https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts";
@@ -387,4 +388,53 @@ test("pendingMediaMessage reports pending previews and record anchors, or null w
   assert.equal(pendingMediaMessage(status(0), anchors(0)), null);
   assert.equal(pendingMediaMessage(status(24), anchors(24)), "Pending previews remain: 24 (record anchors pending: 24)");
   assert.equal(pendingMediaMessage(status(0), anchors(3)), "Pending previews remain: 0 (record anchors pending: 3)");
+});
+
+test("unregisteredMediaProblems accepts frozen historical media, generated current media and run-named provenance notes", async (t) => {
+  const fixture = await mediaFixture(t);
+  const historical = `tla-${"5".repeat(16)}`;
+  await writeFile(join(fixture.root, `previews/${historical}.mp4`), "h");
+  await writeFile(join(fixture.root, `assets/record-anchors/${historical}.webp`), "h");
+  await mkdir(join(fixture.root, "previews/provenance"), { recursive: true });
+  for (const name of ["38037907030-1.txt", "39018008868-2.txt", "2026-10-23-source-previews.json"]) {
+    await writeFile(join(fixture.root, "previews/provenance", name), "x");
+  }
+  await writeFile(join(fixture.root, "previews/manifest.json"), "{}");
+  await writeFile(join(fixture.root, "previews/current-manifest.json"), "{}");
+  const problems = unregisteredMediaProblems({ root: fixture.root, historicalIds: [historical],
+    previewStatus: fixture.previewStatus, anchorStatus: fixture.anchorStatus });
+  assert.deepEqual(problems, []);
+  // Without the directories there is nothing to report.
+  const empty = await mkdtemp(join(tmpdir(), "tla-unregistered-empty-"));
+  t.after(() => rm(empty, { recursive: true, force: true }));
+  assert.deepEqual(unregisteredMediaProblems({ root: empty, historicalIds: [], previewStatus: { generated: {} }, anchorStatus: { generated: {} } }), []);
+});
+
+test("unregisteredMediaProblems rejects any tla preview or anchor outside the historical and generated records, of any size", async (t) => {
+  const junk = "tla-0123456789abcdef";
+  const check = async (setup) => {
+    const fixture = await mediaFixture(t);
+    await setup(fixture);
+    return unregisteredMediaProblems({ root: fixture.root, historicalIds: [ID.inherited],
+      previewStatus: fixture.previewStatus, anchorStatus: fixture.anchorStatus }).join("\n");
+  };
+  assert.match(await check((f) => writeFile(join(f.root, `previews/${junk}.mp4`), Buffer.alloc(4000, 1))),
+    new RegExp(`Unregistered preview previews/${junk}\\.mp4: its record is neither historical nor listed as generated in previews/current-manifest\\.json`));
+  assert.match(await check((f) => writeFile(join(f.root, `previews/${junk}.mp4`), Buffer.alloc(20000, 1))),
+    new RegExp(`Unregistered preview previews/${junk}\\.mp4`));
+  assert.match(await check((f) => writeFile(join(f.root, `assets/record-anchors/${junk}.webp`), "x")),
+    new RegExp(`Unregistered record anchor assets/record-anchors/${junk}\\.webp: its record is neither historical nor listed as generated in assets/record-anchors/current-manifest\\.json`));
+  // A record pending in the current layer is not generated, so its file is unregistered too.
+  assert.match(await check((f) => writeFile(join(f.root, `previews/${ID.pending}.mp4`), "x")),
+    new RegExp(`Unregistered preview previews/${ID.pending}\\.mp4`));
+  // A generated preview does not register an anchor of the same record (and vice versa).
+  assert.match(await check((f) => writeFile(join(f.root, `assets/record-anchors/${ID.anchorPending}.webp`), "x")),
+    new RegExp(`Unregistered record anchor assets/record-anchors/${ID.anchorPending}\\.webp`));
+  assert.match(await check((f) => writeFile(join(f.root, "previews/tla-.mp4"), "x")), /Unregistered preview previews\/tla-\.mp4/);
+  for (const name of ["evil.txt", "1.txt", "0-1.txt", "12-0.txt", "12-1-2.txt", "12-1.txt.txt", "-12-1.txt", "tla-0123456789abcdef.txt"]) {
+    assert.match(await check(async (f) => {
+      await mkdir(join(f.root, "previews/provenance"), { recursive: true });
+      await writeFile(join(f.root, "previews/provenance", name), "x");
+    }), new RegExp(`Preview provenance note previews/provenance/${name.replace(/[.]/g, "\\.")} is not named <run id>-<run attempt>\\.txt as tools/publish-previews\\.sh writes it`), name);
+  }
 });

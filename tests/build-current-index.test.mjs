@@ -319,6 +319,54 @@ test("V2_1_1_PIN holds the full croissant table 1.2 and the expected counts", as
   assert.ok(Object.isFrozen(V2_1_1_PIN) && Object.isFrozen(V2_1_1_PIN.fileObjects[0]));
 });
 
+test("the receipt notes date the 24 two-drawing recordings to Hugging Face v1.0.0, not v2.1.1", async () => {
+  const { V2_1_1_PIN, buildSourceReceipt } = await load();
+  const notes = [...V2_1_1_PIN.fileObjects, ...V2_1_1_PIN.unboundFiles].map(({ note }) => note);
+  for (const note of notes) assert.doesNotMatch(note, /new (?:at|in) v2\.1\.1/, note);
+  const sidecar = V2_1_1_PIN.unboundFiles.find(({ path }) => path.endsWith("/fragment_sequence_relationships.csv"));
+  // Work_Identity/work_record_links.csv source_hub_revision, the packet README and the
+  // v2.0.0 release transition receipt (parent_commit, tag v1.0.0) all name b87799a.
+  assert.match(sidecar.note, /ingested on Hugging Face at v1\.0\.0 \(commit b87799a128b4e33a87b15c5ddffc0cf3823f6014\)/);
+  assert.match(sidecar.note, /historical index \(c8a93d435ebd3e32f6041611102df59e09c84942\)/);
+  assert.match(sidecar.note, /release v2\.1\.1/);
+  const committed = readFileSync(join(root, "data/current/source-receipt.json"), "utf8");
+  assert.equal(committed, serialized(buildSourceReceipt()));
+  assert.doesNotMatch(committed, /new (?:at|in) v2\.1\.1/);
+});
+
+test("the committed current index projects notes, provenance_status and evidence_method for every record", async () => {
+  const { V2_1_1_PIN, validateCurrentIndexStructure } = await load();
+  const payload = JSON.parse(readFileSync(join(root, "data/current/records.json"), "utf8"));
+  validateCurrentIndexStructure(payload, V2_1_1_PIN);
+  const present = (field) => payload.records.filter((record) => record[field] !== null).length;
+  // metadata.csv at 2ec2ff3: notes is blank on 14 rows; provenance_status and evidence_method on 20.
+  assert.equal(present("recordNotes"), 1374);
+  assert.equal(present("provenanceStatus"), 1368);
+  assert.equal(present("evidenceMethod"), 1368);
+  for (const record of payload.records) {
+    assert.equal(record.provenanceStatus === null, record.evidenceMethod === null, record.recordId);
+  }
+  assert.deepEqual(payload.undeclaredVocabularies["metadata.provenance_status"], {
+    observed: [
+      "direct_root_upload", "legacy_aliases_verified", "legacy_candidates_rejected", "legacy_duplicate_removed",
+      "legacy_match_verified", "tier_promotion_verified",
+    ],
+    definitionPath: "SCHEMA.md",
+    hashBound: false,
+  });
+  assert.deepEqual(payload.undeclaredVocabularies["metadata.evidence_method"], {
+    observed: [
+      "blob_identity", "blob_identity_and_physical_date", "commit_history", "manual_confirmation",
+      "visual_comparison", "visual_continuity",
+    ],
+    definitionPath: "SCHEMA.md",
+    hashBound: false,
+  });
+  // HF discloses a shortened derivative's limitation in notes (SCHEMA.md, canonical status).
+  const shortened = payload.records.find((record) => record.recordId === "tla-c043b4f55b583c4e");
+  assert.match(shortened.recordNotes, /This file is not represented as a full-duration master\./);
+});
+
 test("the fixture pin has the same shape as V2_1_1_PIN", async (t) => {
   const { V2_1_1_PIN } = await load();
   const { pin } = makeCase(t);
@@ -564,7 +612,7 @@ test("(d) K9 refuses counts that differ from the pin", async (t) => {
 
 const URL_FOR = (name) => `${RESOLVE}Standard_Time_Lapses/${name.split("/").map(encodeURIComponent).join("/")}`;
 
-test("(f) records.json has the exact header blocks, key order, 26 fields and null handling", async (t) => {
+test("(f) records.json has the exact header blocks, key order, 29 fields and null handling", async (t) => {
   const { result, outRoot, bytes, pin } = await writeCase(t);
   assert.equal(result.code, 0, result.stderr);
   const text = readFileSync(join(outRoot, "data/current/records.json"), "utf8");
@@ -624,6 +672,18 @@ test("(f) records.json has the exact header blocks, key order, 26 fields and nul
       definitionPath: "Work_Identity/README.md",
       hashBound: false,
     },
+    // SCHEMA.md declares these metadata.csv columns but defines no closed vocabulary for them;
+    // the fixture SCHEMA.md does not even list synthetic_status_b, and the build still passes.
+    "metadata.provenance_status": {
+      observed: ["synthetic_fixture", "synthetic_status_b"],
+      definitionPath: "SCHEMA.md",
+      hashBound: false,
+    },
+    "metadata.evidence_method": {
+      observed: ["synthetic_fixture", "synthetic_method_b"],
+      definitionPath: "SCHEMA.md",
+      hashBound: false,
+    },
   });
   assert.deepEqual(payload.counts, { records: 6, works: 2, links: 6 });
 
@@ -635,8 +695,9 @@ test("(f) records.json has the exact header blocks, key order, 26 fields and nul
     "dimensions", "durationSeconds", "orientation", "recordingMode", "captureType", "integrityReference",
     "sourceSha256", "sizeBytes", "workId", "workLinkConfirmation", "workLinkEvidenceState",
     "workLinkSourceHubRevision", "workLinkNotes", "finishLabelScope", "recordingStartLocal", "recordingStartBasis",
+    "recordNotes", "provenanceStatus", "evidenceMethod",
   ];
-  assert.equal(keys.length, 26);
+  assert.equal(keys.length, 29);
   for (const record of payload.records) assert.deepEqual(Object.keys(record), keys);
 
   const rec03 = "2026-09-14.0930.Fixture.Pencil.Graphite.Paper.14x17.Rec03 final.mp4";
@@ -667,6 +728,9 @@ test("(f) records.json has the exact header blocks, key order, 26 fields and nul
     finishLabelScope: "complete_drawing_or_group",
     recordingStartLocal: "2026-09-14T08:58:00-07:00",
     recordingStartBasis: "device_filename_interpreted_in_declared_timezone",
+    recordNotes: null,
+    provenanceStatus: "synthetic_fixture",
+    evidenceMethod: "synthetic_method_b",
   });
   assert.ok(payload.records[2].videoUrl.endsWith("Rec03%20final.mp4"));
 
@@ -675,6 +739,21 @@ test("(f) records.json has the exact header blocks, key order, 26 fields and nul
   assert.equal(c002.workLinkEvidenceState, "published_creator_confirmation;correction_ledger_join");
   assert.equal(c002.recordingStartLocal, "2025-08-03T20:41:07-07:00");
   assert.equal(c002.durationSeconds, 120);
+  // metadata.csv notes, provenance_status and evidence_method are copied verbatim.
+  assert.equal(c002.recordNotes, "Synthetic fixture row, with a comma");
+  assert.equal(c002.provenanceStatus, "synthetic_fixture");
+  assert.equal(c002.evidenceMethod, "synthetic_fixture");
+
+  const c003 = payload.records[0];
+  assert.equal(c003.recordId, ID("c003"));
+  assert.equal(c003.recordNotes, 'Synthetic shortened derivative; "not" a full-duration master.');
+  assert.equal(c003.provenanceStatus, "synthetic_status_b");
+  assert.equal(c003.evidenceMethod, "synthetic_method_b");
+  // A blank notes cell is null, independently of the other two columns.
+  assert.deepEqual(
+    [payload.records[1].recordNotes, payload.records[1].provenanceStatus, payload.records[1].evidenceMethod],
+    [null, "synthetic_fixture", "synthetic_fixture"],
+  );
 
   const c001 = payload.records[5];
   assert.equal(c001.rowIndex, 0);
@@ -684,6 +763,51 @@ test("(f) records.json has the exact header blocks, key order, 26 fields and nul
   assert.equal(c001.finishLabelScope, "historical_scope_unspecified");
   assert.equal(c001.workLinkNotes, null);
   assert.equal(c001.captureType, "standard-2025-07-13");
+  // Blank provenance cells stay blank (null): a blank is never promoted to a relationship.
+  assert.equal(c001.recordNotes, "Synthetic note on a row without a relationship status.");
+  assert.equal(c001.provenanceStatus, null);
+  assert.equal(c001.evidenceMethod, null);
+});
+
+test("the offline structure check refuses invalid record qualification and evidence fields", async (t) => {
+  const { validateCurrentIndexStructure } = await load();
+  const { result, outRoot, pin } = await writeCase(t);
+  assert.equal(result.code, 0, result.stderr);
+  const payload = JSON.parse(readFileSync(join(outRoot, "data/current/records.json"), "utf8"));
+  assert.equal(validateCurrentIndexStructure(payload, pin), payload);
+  const patched = (index, patch) => ({
+    ...payload,
+    records: payload.records.map((record, position) => (position === index ? { ...record, ...patch } : record)),
+  });
+  for (const [field, values] of [
+    ["recordNotes", ["", 7, false]],
+    ["provenanceStatus", ["", 7, ["synthetic_fixture"]]],
+    ["evidenceMethod", ["", 0, {}]],
+  ]) {
+    for (const value of values) {
+      assert.throws(
+        () => validateCurrentIndexStructure(patched(2, { [field]: value }), pin),
+        new RegExp(`has an invalid ${field}$`),
+        `${field}=${JSON.stringify(value)}`,
+      );
+    }
+    const { [field]: _omitted, ...withoutField } = payload.records[2];
+    const missing = { ...payload, records: payload.records.map((record, position) => (position === 2 ? withoutField : record)) };
+    assert.throws(() => validateCurrentIndexStructure(missing, pin), /has an invalid key order$/, `${field} missing`);
+  }
+  // The observed vocabularies are recomputed from the records.
+  assert.throws(
+    () => validateCurrentIndexStructure(patched(2, { provenanceStatus: "synthetic_status_c" }), pin),
+    /undeclaredVocabularies differ from the observed values/,
+  );
+  // c003 (position 0) holds the only synthetic_status_b; a null is not an observed value.
+  assert.equal(payload.records[0].provenanceStatus, "synthetic_status_b");
+  assert.throws(
+    () => validateCurrentIndexStructure(patched(0, { provenanceStatus: null }), pin),
+    /undeclaredVocabularies differ from the observed values/,
+  );
+  // c002 (position 3) shares its evidence method with other records, so a null keeps the set.
+  assert.doesNotThrow(() => validateCurrentIndexStructure(patched(3, { evidenceMethod: null }), pin));
 });
 
 test("(f) the source receipt records every input hash and states that no copies are retained", async (t) => {

@@ -53,6 +53,15 @@ const WORK_LINK_NOTE_REVISIONS = [
 
 const SOURCE_V2_0_0 = "source-v2.0.0";
 const DERIVED_V2_0_0 = "derived-v2.0.0";
+// Derived v2.0.0, published in full by ADDITIONAL_PERMISSIONS.md section 3(a)
+// at CURRENT (croissant FileObject file-additional-permissions) and by the
+// Hugging Face dataset card. No file read for this sync states its date.
+const DERIVED_V2_0_0_REVISION = "f0e8021e8586016ea2cbace7a3c265d07adb396e";
+const ADDITIONAL_PERMISSIONS = Object.freeze({
+  path: "ADDITIONAL_PERMISSIONS.md",
+  sha256: "af99c4f820342a33cf1b8d18838cbd8d4554e9ea479446ea8bef579daa05640f",
+  bytes: 11744,
+});
 
 function deepFreeze(value) {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
@@ -90,7 +99,7 @@ export const DEFINITIONS = deepFreeze({
       "file-sha256sums": { path: "SHA256SUMS", sha256: "ad35d8202d911cf854ca607c885c088eb98ffffc4b90a0901863398543afebf1", bytes: 203191, use: "input", retainedPath: null },
       "file-schema-md": { path: "SCHEMA.md", sha256: "8bc996b00f26f09ccf359331e69a5e9b40ec710bcd0bf0f931c5da1b52dc6b58", bytes: 24135, use: "input", retainedPath: null },
       "file-license": { path: "LICENSE", sha256: "016e921b68cc1b13ed7adf4c0f0cd648e0b6d65b43ef9ab71d3f937a6b900266", bytes: 5948, use: "recorded", retainedPath: null },
-      "file-additional-permissions": { path: "ADDITIONAL_PERMISSIONS.md", sha256: "af99c4f820342a33cf1b8d18838cbd8d4554e9ea479446ea8bef579daa05640f", bytes: 11744, use: "recorded", retainedPath: null },
+      "file-additional-permissions": { ...ADDITIONAL_PERMISSIONS, use: "recorded", retainedPath: null },
       "file-curatorial-evolution": { path: "CURATORIAL_EVOLUTION.md", sha256: "7da8b5226b2c9e8335f719e499140c1deb0aafb061f159409424074c1956fcf7", bytes: 40507, use: "recorded", retainedPath: null },
       "file-ood-takes-v21-csv": { path: "Manifests/ood_2012_2014_takes_v21.csv", sha256: "c1870b97e66e8f840bd5ece13a458116597b3839be30253ad8d056472eed6e76", bytes: 50603, use: "out_of_scope", retainedPath: null },
       "file-ood-rt-windows-v21-csv": { path: "Manifests/ood_2012_2014_rt_windows_v21.csv", sha256: "84abdb52945745a1b6bcaf5b3fb00e105341745fdc331f57c2bf7821956d24f8", bytes: 87138, use: "out_of_scope", retainedPath: null },
@@ -124,10 +133,20 @@ export const DEFINITIONS = deepFreeze({
     [DERIVED_V2_0_0]: {
       repository: DERIVED_REPOSITORY,
       tag: "v2.0.0",
-      revision: null,
-      revisionPrefix: "f0e8021e",
+      revision: DERIVED_V2_0_0_REVISION,
       date: null,
       retainedRevision: "85f7583c79618794048faa58fb8259b589a50e39",
+      // Registry-only: the croissant-bound current file that states the revision.
+      evidence: {
+        repository: SOURCE_REPOSITORY,
+        revision: CURRENT,
+        path: ADDITIONAL_PERMISSIONS.path,
+        section: "3(a)",
+        croissantFileObject: "file-additional-permissions",
+        sha256: ADDITIONAL_PERMISSIONS.sha256,
+        bytes: ADDITIONAL_PERMISSIONS.bytes,
+        states: ["revision"],
+      },
     },
   },
   freeze: {
@@ -156,6 +175,11 @@ export const DEFINITIONS = deepFreeze({
       "assets/record-anchors/",
       "assets/visual-anchors/",
       "assets/native-inspection-index.js",
+      // Replay outputs of the frozen confirmed-work and photo-selection receipts
+      // that this sync leaves unchanged (the historical drawings page loaders).
+      "assets/drawing-archive.js",
+      "assets/photograph-downloads.js",
+      "assets/selected-fronts.js",
       "reference-previews/",
       "selected-fronts/",
       "reviewed-photographs/",
@@ -308,9 +332,11 @@ export const DEFINITIONS = deepFreeze({
       ],
     },
     {
+      // Its derived files (Drawing_Process/2026-11-13 at 63fe923) are still on
+      // derived main: only the source event removed part of this projection.
       id: "drawing-process",
       status: "historical",
-      events: [SOURCE_V2_0_0, DERIVED_V2_0_0],
+      events: [SOURCE_V2_0_0],
       disposition: "retained_unchanged",
       prunedCollections: ["drawing-process source note"],
       allowed: [DRAWING_PROCESS_LICENSE],
@@ -356,7 +382,7 @@ export const DEFINITIONS = deepFreeze({
       stripToFreezeBase: false,
     },
     "drawings.html": { notices: ["historical-source", "gated-access"], stripToFreezeBase: true },
-    "drawing-process.html": { notices: ["historical-source", "historical-derived", "gated-access"], stripToFreezeBase: true },
+    "drawing-process.html": { notices: ["historical-source", "gated-access"], stripToFreezeBase: true },
     "photograph-clarifications.html": { notices: ["historical-source", "gated-access"], stripToFreezeBase: true },
     "real-time-recordings.html": { notices: ["historical-source", "gated-access"], stripToFreezeBase: true },
     "real-time-viewing.html": { notices: ["historical-source", "gated-access"], stripToFreezeBase: true },
@@ -436,6 +462,20 @@ export function serializeRegistry(registry) {
   return JSON.stringify(registry, null, 2) + "\n";
 }
 
+export const REGISTRY_DRIFT_MESSAGE = `${REGISTRY_PATH} differs from the registry built from DEFINITIONS; ` +
+  "review the change, then run node tools/build-projection-registry.mjs --write";
+
+// The committed registry must be exactly a fresh build from DEFINITIONS, so an
+// edit to data/projections.json alone cannot move a pin, widen allowedRevisions
+// or switch the freeze off for a path. Validators call this after
+// validateRegistry, which reports file-level differences more precisely.
+export function assertRegistryMatchesDefinitions(root = ROOT, { fs = nodeFs, definitions = DEFINITIONS } = {}) {
+  const path = join(root, REGISTRY_PATH);
+  if (!fs.existsSync(path)) throw new Error(`${REGISTRY_PATH} is missing; run node tools/build-projection-registry.mjs --write`);
+  const committed = fs.readFileSync(path, "utf8");
+  if (committed !== serializeRegistry(buildRegistry(root, definitions, { fs }))) throw new Error(REGISTRY_DRIFT_MESSAGE);
+}
+
 export function main(argv = process.argv.slice(2), {
   root = ROOT,
   fs = nodeFs,
@@ -459,11 +499,7 @@ export function main(argv = process.argv.slice(2), {
     }
     const committed = loadRegistry(root, { fs });
     const result = validateRegistry(root, committed, options);
-    const expected = serializeRegistry(buildRegistry(root, DEFINITIONS, { fs }));
-    if (fs.readFileSync(join(root, REGISTRY_PATH), "utf8") !== expected) {
-      throw new Error(`${REGISTRY_PATH} differs from the registry built from DEFINITIONS; ` +
-        "review the change, then run node tools/build-projection-registry.mjs --write");
-    }
+    assertRegistryMatchesDefinitions(root, { fs });
     log(`CHECK PASS: projection registry matches ${result.projections} projections and the freeze base`);
     return 0;
   } catch (failure) {

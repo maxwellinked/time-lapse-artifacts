@@ -25,7 +25,9 @@ export const STATIC_NOTICE_PAGES = Object.freeze({
 // Same pattern as stripNoticeBlock in assets/source-notices.js.
 const NOTICE_BLOCKS = /\n<section class="source-notices" data-notice-block="v1"[^>]*>[\s\S]*?\n<\/section>/g;
 const USAGE = "Usage: node tools/apply-static-notices.mjs --write | --check";
-const UTF8 = new TextDecoder("utf-8", { fatal: true });
+// ignoreBOM keeps a leading U+FEFF in the text, so a byte-order mark added to a
+// page (or present at the freeze base) is a difference the check reports.
+const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 function occurrences(text, part) {
   return text.split(part).length - 1;

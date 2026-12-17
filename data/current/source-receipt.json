@@ -71,7 +71,7 @@
       "croissantFileObject": "file-schema-md",
       "hashAuthority": "croissant_file_object",
       "use": "input",
-      "note": "Must declare every observed recording_mode, acquisition_protocol_version, recording_start_basis and finish_label_scope value. Not projected."
+      "note": "Must declare every observed recording_mode, acquisition_protocol_version, recording_start_basis and finish_label_scope value. It declares the notes, provenance_status and evidence_method columns but no closed vocabulary for them. Not projected."
     },
     {
       "path": "LICENSE",
@@ -115,7 +115,7 @@
       "croissantFileObject": null,
       "hashAuthority": "computed_unpublished",
       "use": "reference",
-      "note": "Not parsed: explicit sequence evidence for the 24 recordings new at v2.1.1. Croissant does not hash-bind it, so records.json carries no sequence fields from it."
+      "note": "Not parsed: explicit sequence evidence for the 24 recordings of two 14x17 drawings that are not in this site's historical index (c8a93d435ebd3e32f6041611102df59e09c84942). They were ingested on Hugging Face at v1.0.0 (commit b87799a128b4e33a87b15c5ddffc0cf3823f6014) and are in release v2.1.1. Croissant does not hash-bind this file, so records.json carries no sequence fields from it."
     },
     {
       "path": "Work_Identity/README.md",

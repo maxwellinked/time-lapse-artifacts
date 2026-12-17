@@ -1,7 +1,8 @@
 // Shared mapping from Hugging Face metadata.csv rows to the 16 browser record
 // fields. Extracted unchanged from tools/sync-records.mjs so that every index
 // builder publishes the same record shape, URL pinning and ordering.
-import { basename, resolve } from "node:path";
+import { lstatSync, readlinkSync, statSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, parse, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const REPOSITORY = "maxwellinked/time-lapse-artifacts";
@@ -109,11 +110,64 @@ export function assertUniqueRecords(records) {
   }
 }
 
+const SEPARATORS = sep === "\\" ? /[\\/]+/ : /\/+/;
+const MAX_LINKS = 40;
+
+// The location the kernel opens for `path`: every symbolic link is followed,
+// including a final dangling one, and ".." is applied after the link it
+// follows (path.resolve would apply it first). Missing components are kept, so
+// a file that does not exist yet still has a canonical location.
+function canonicalPath(path, budget = { links: MAX_LINKS }) {
+  const text = String(path);
+  const absolute = isAbsolute(text) ? text : `${process.cwd()}${sep}${text}`;
+  const { root } = parse(absolute);
+  let current = root;
+  for (const part of absolute.slice(root.length).split(SEPARATORS)) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") {
+      current = dirname(current);
+      continue;
+    }
+    const next = join(current, part);
+    let stats = null;
+    try {
+      stats = lstatSync(next);
+    } catch {
+      // Missing: keep the name; a write would create it here.
+    }
+    if (!stats?.isSymbolicLink()) {
+      current = next;
+      continue;
+    }
+    if (--budget.links < 0) throw new Error(`Too many symbolic links in ${text}`);
+    const target = readlinkSync(next);
+    current = canonicalPath(isAbsolute(target) ? target : `${current}${sep}${target}`, budget);
+  }
+  return current;
+}
+
+function fileIdentity(path) {
+  try {
+    const stats = statSync(path, { bigint: true });
+    return `${stats.dev}:${stats.ino}`;
+  } catch {
+    return null;
+  }
+}
+
 // The historical index and its sequence projection are frozen at
-// HISTORICAL_REVISION. Call this before any network request or write.
+// HISTORICAL_REVISION. Call this before any network request or write. The
+// target is compared by its canonical path (symbolic links to the files or to
+// a directory above them are followed) and, when it exists, by its device and
+// inode (hard links, case-insensitive names).
 export function assertWritableOutput(path, root = REPOSITORY_ROOT) {
-  const target = resolve(path);
-  if (FROZEN_OUTPUTS.some((frozen) => target === resolve(root, frozen))) {
-    throw new Error(FROZEN_OUTPUT_MESSAGE);
+  const target = canonicalPath(path);
+  const targetIdentity = fileIdentity(target);
+  for (const frozen of FROZEN_OUTPUTS) {
+    const protectedPath = canonicalPath(join(root, frozen));
+    if (resolve(path) === resolve(root, frozen) || target === protectedPath ||
+        (targetIdentity !== null && targetIdentity === fileIdentity(protectedPath))) {
+      throw new Error(FROZEN_OUTPUT_MESSAGE);
+    }
   }
 }

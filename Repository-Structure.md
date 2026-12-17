@@ -114,9 +114,9 @@ and [the v2.1.1 sync record](docs/hf-v2.1.1-sync.md).
 
 | Path | Contents |
 |---|---|
-| [`data/current/records.json`](data/current/records.json) | The current index: 1,388 records from Hugging Face v2.1.1 (`2ec2ff325edffc171e942148c8123b00940f7a32`), 26 fields each. Built only by `tools/build-current-index.mjs`. |
+| [`data/current/records.json`](data/current/records.json) | The current index: 1,388 records from Hugging Face v2.1.1 (`2ec2ff325edffc171e942148c8123b00940f7a32`), 29 fields each. Fields 27–29 are `metadata.csv` `notes`, `provenance_status` and `evidence_method`, verbatim or `null`. Built only by `tools/build-current-index.mjs`. |
 | [`data/current/source-receipt.json`](data/current/source-receipt.json) | The repository, revision, path, size and sha256 of each Hugging Face input, with its croissant `cr:FileObject` or `computed_unpublished`. `retainedCopies` is `none`: no Hugging Face file is copied here. |
-| [`data/projections.json`](data/projections.json) | The projection registry: 12 projections with status, events, pins and per-file hashes; the freeze base, roots and allowed additions; and the notices each page carries. Built by `tools/build-projection-registry.mjs`. The browser does not load it. |
+| [`data/projections.json`](data/projections.json) | The projection registry: 12 projections with status, events, pins and per-file hashes; the freeze base, its 38 roots and the allowed additions; and the notices each page carries. Built by `tools/build-projection-registry.mjs`, and it must equal a fresh build from that tool's `DEFINITIONS`. The browser does not load it. |
 | [`previews/current-manifest.json`](previews/current-manifest.json) | Preview status of the current layer: 1,364 `inherited`, 0 `generated`, 24 `pending`. The preview workflow updates it. |
 | [`assets/record-anchors/current-manifest.json`](assets/record-anchors/current-manifest.json) | Record-anchor status of the current layer, grouped the same way. The anchor generator updates it. |
 
@@ -136,15 +136,15 @@ There is deliberately no `data/current/source/` directory.
 |---|---|
 | [`tools/build-current-index.mjs`](tools/build-current-index.mjs) | Builds and checks the current layer. `--check` with no inputs runs offline and does not reproduce bytes; `--check --inputs <dir>` rebuilds and compares byte for byte. |
 | [`tools/current-media.mjs`](tools/current-media.mjs) | Computes and validates the two current media-status manifests. |
-| [`tools/record-index.mjs`](tools/record-index.mjs) | The shared metadata-row mapping, plus the guard that refuses to write the frozen `data/records.json` and `data/sequence-insertions.json`. |
+| [`tools/record-index.mjs`](tools/record-index.mjs) | The shared metadata-row mapping, plus the guard that refuses to write the frozen `data/records.json` and `data/sequence-insertions.json`. The guard resolves the path the operating system would open, so a symbolic link, `..` or hard link to a frozen file is refused too. |
 | [`tools/projection-registry.mjs`](tools/projection-registry.mjs) | Loads and validates the registry and runs the freeze check. |
-| [`tools/build-projection-registry.mjs`](tools/build-projection-registry.mjs) | Writes or checks `data/projections.json` (`--write` or `--check`). |
+| [`tools/build-projection-registry.mjs`](tools/build-projection-registry.mjs) | Writes or checks `data/projections.json` (`--write` or `--check`). Its `assertRegistryMatchesDefinitions` is also used by `tools/validate.mjs`. |
 | [`tools/page-notices.mjs`](tools/page-notices.mjs) | Looks up and renders the notices registered for each page. |
-| [`tools/apply-static-notices.mjs`](tools/apply-static-notices.mjs) | Inserts or checks the notice blocks of `drawings.html`, `inspection/index.html` and `inspection/native.html` (`--write` or `--check`). |
-| [`tools/hf-download.mjs`](tools/hf-download.mjs) | Authenticated, verified download of one gated source for preview generation. It sends the token only to `https://huggingface.co`, redacts it from messages, and keeps a file only when its sha256 and size match. |
+| [`tools/apply-static-notices.mjs`](tools/apply-static-notices.mjs) | Inserts or checks the notice blocks of `drawings.html`, `inspection/index.html` and `inspection/native.html` (`--write` or `--check`). A byte-order mark on a page or its freeze base fails the check. |
+| [`tools/hf-download.mjs`](tools/hf-download.mjs) | Authenticated, verified download of one gated source for preview generation. It sends the token only to `https://huggingface.co`, redacts it from messages, and keeps a file only when its sha256 matches `SHA256SUMS` and its size matches `size_bytes` in `metadata.csv`. |
 
 Several existing tools changed too:
-- `tools/validate.mjs` and `tools/validation-helpers.mjs` gained the layered rules.
+- `tools/validate.mjs` and `tools/validation-helpers.mjs` gained the layered rules, including the check that fails on any unregistered `previews/tla-*.mp4`, `assets/record-anchors/tla-*.webp` or misnamed `previews/provenance/*.txt`.
 - `tools/generate-previews.mjs` and `tools/generate-record-anchors.mjs` gained layered mode.
 - The real-time, photograph-clarification and drawing-process builders can add notices; their output without notices is unchanged.
 - `tools/sync-records.mjs` and `tools/sync-sequence-insertions.mjs` now refuse their frozen outputs.
@@ -166,6 +166,7 @@ New test files:
 - `tests/layered-preview-generation.test.mjs`
 - `tests/validate-layered.test.mjs`
 - `tests/workflow-layered.test.mjs`
+- `tests/docs-consistency.test.mjs`, which checks these documents against the registry, the current index and the notice module
 
 [`tests/fixtures/current-index/`](tests/fixtures/current-index/) holds small
 synthetic inputs for the builder tests. They are not copies of Hugging Face

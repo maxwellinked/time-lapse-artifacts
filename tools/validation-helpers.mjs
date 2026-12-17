@@ -311,6 +311,46 @@ export function currentMediaFileProblems({
   return { problems, generatedAnchorBytes };
 }
 
+// The note name tools/publish-previews.sh writes: ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.txt.
+export const PREVIEW_PROVENANCE_NOTE = /^[1-9][0-9]*-[1-9][0-9]*\.txt$/;
+
+// V7, checked unconditionally: the freeze accepts any new previews/tla-*.mp4,
+// assets/record-anchors/tla-*.webp and previews/provenance/*.txt (allowed
+// additions), so every such file must also be registered. A tla preview or
+// anchor, whatever its size, belongs to a historical record (its frozen file) or
+// is listed as generated in the current media-status file of its kind; a
+// provenance note carries the run name the preview workflow gives it.
+export function unregisteredMediaProblems({ root, historicalIds, previewStatus, anchorStatus, fs = nodeFs }) {
+  const problems = [];
+  const list = (relative) => {
+    try {
+      return fs.readdirSync(join(root, relative)).sort();
+    } catch {
+      return [];
+    }
+  };
+  const historical = [...historicalIds];
+  const media = [
+    ["previews", ".mp4", "preview", previewStatus?.generated, "previews/current-manifest.json"],
+    ["assets/record-anchors", ".webp", "record anchor", anchorStatus?.generated, "assets/record-anchors/current-manifest.json"],
+  ];
+  for (const [directory, extension, label, generated, statusPath] of media) {
+    const registered = new Set([...historical, ...Object.keys(generated ?? {})]);
+    for (const name of list(directory)) {
+      if (!name.startsWith("tla-") || !name.endsWith(extension)) continue;
+      if (!registered.has(name.slice(0, -extension.length))) {
+        problems.push(`Unregistered ${label} ${directory}/${name}: its record is neither historical nor listed as generated in ${statusPath}`);
+      }
+    }
+  }
+  for (const name of list("previews/provenance")) {
+    if (name.endsWith(".txt") && !PREVIEW_PROVENANCE_NOTE.test(name)) {
+      problems.push(`Preview provenance note previews/provenance/${name} is not named <run id>-<run attempt>.txt as tools/publish-previews.sh writes it`);
+    }
+  }
+  return problems;
+}
+
 // V7 with REQUIRE_NO_PENDING=1: null when both current media manifests have an
 // empty pending section, otherwise the failure message.
 export function pendingMediaMessage(previewStatus, anchorStatus) {

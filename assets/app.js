@@ -255,8 +255,9 @@ function preparePreview(shell, record, immediate = false) {
 
 // A record whose public preview is pending has no preview or anchor file, so
 // nothing is requested for it. The shell may be reused (dialog, featured), so
-// any earlier load on it is cancelled first; this never sets a video src.
-function markPreviewPending(shell) {
+// any earlier load on it is cancelled first; this never sets a video src. The
+// shell keeps the record's frame shape, as a public preview would.
+function markPreviewPending(shell, record) {
   previewObserver.unobserve(shell);
   const queued = previewQueue.indexOf(shell);
   if (queued >= 0) previewQueue.splice(queued, 1);
@@ -270,6 +271,7 @@ function markPreviewPending(shell) {
     video.removeAttribute("src");
     video.load();
   }
+  shell.classList.toggle("landscape", record?.orientation === "landscape");
   shell.classList.remove("is-loading", "is-ready");
   shell.classList.add("is-error", "is-pending");
   const s = shell.querySelector(".preview-fallback small, .load-state");
@@ -557,7 +559,7 @@ function renderRecords() {
     button.addEventListener("click", () => openRecord(record));
     fragment.append(card);
     if (!pending) previews.push([preview, record]);
-    else markPreviewPending(preview);
+    else markPreviewPending(preview, record);
   });
 
   elements.grid.append(fragment);
@@ -578,7 +580,7 @@ function renderFeatured() {
     record.tool,
   )} · ${formatDimensions(record.dimensions)} · ${formatDuration(record.durationSeconds)}`;
   elements.openFeatured.addEventListener("click", () => openRecord(record));
-  if (state.pendingMedia.has(record.recordId)) markPreviewPending(shell);
+  if (state.pendingMedia.has(record.recordId)) markPreviewPending(shell, record);
   else preparePreview(shell, record, true);
 }
 
@@ -590,6 +592,11 @@ function metadataRow(term, description) {
   dd.textContent = description;
   wrapper.append(dt, dd);
   return wrapper;
+}
+
+// A row only for a non-empty string value; null or absent values show no row.
+function optionalRow(term, description) {
+  return typeof description === "string" && description !== "" ? [metadataRow(term, description)] : [];
 }
 
 function referenceRole(image) {
@@ -929,8 +936,11 @@ function renderDialog(record) {
   elements.dialogSourceTop.href = record.sourceUrl;
   const nativeUrl = nativeInspectionUrl(record);
   elements.dialogNativeInspection.hidden = !nativeUrl;
-  if (nativeUrl) elements.dialogNativeInspection.href = nativeUrl;
-  else elements.dialogNativeInspection.removeAttribute("href");
+  if (nativeUrl) {
+    elements.dialogNativeInspection.href = nativeUrl;
+    // The native frames come from a historical derived pack, not the current index.
+    elements.dialogNativeInspection.textContent = UI_TEXTS.nativeInspectionLink;
+  } else elements.dialogNativeInspection.removeAttribute("href");
   const sequence = state.sequenceDetails.get(record.recordId);
   elements.dialogMetadata.replaceChildren(
     ...(sequence?.explicit ? [
@@ -952,13 +962,18 @@ function renderDialog(record) {
     metadataRow("Surface", humanizeToken(record.support)),
     metadataRow("Dimensions", formatDimensions(record.dimensions)),
     metadataRow("Encoded video duration", formatDuration(record.durationSeconds)),
-    // Work identity and timing evidence from the current Hugging Face index;
-    // historical-only records have no current values to show.
+    // Record evidence, work identity and timing evidence from the current
+    // Hugging Face index; historical-only records have no current values to show.
+    // The metadata.csv notes, provenance_status and evidence_method values are
+    // shown verbatim (Hugging Face declares no vocabulary for the last two).
     ...(historical ? [] : [
+      ...optionalRow("Record qualification", record.recordNotes),
+      ...optionalRow("Provenance status", record.provenanceStatus),
+      ...optionalRow("Evidence method", record.evidenceMethod),
       metadataRow("Work identity", record.workId),
       metadataRow("Work link", confirmationLabel(record.workLinkConfirmation)),
       metadataRow("Work link evidence", evidenceStateLabels(record.workLinkEvidenceState)),
-      ...(typeof record.workLinkNotes === "string" ? [metadataRow("Work link qualification", record.workLinkNotes)] : []),
+      ...optionalRow("Work link qualification", record.workLinkNotes),
       metadataRow("Finish label scope", finishScopeLabel(record.finishLabelScope)),
       metadataRow("Recording start (device filename)", record.recordingStartLocal ?? UI_TEXTS.recordingStartNotEstablished),
       metadataRow("Recording start basis", startBasisLabel(record.recordingStartBasis)),
@@ -968,7 +983,7 @@ function renderDialog(record) {
   relatedRecordings.open(record.recordId);
 
   resetDialogVideo();
-  if (pending) markPreviewPending(elements.dialogPreview);
+  if (pending) markPreviewPending(elements.dialogPreview, record);
   else preparePreview(elements.dialogPreview, record, true);
   renderReference(record);
 

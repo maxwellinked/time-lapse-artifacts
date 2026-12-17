@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createHash} from 'node:crypto';
-import {buildDrawingProcessPage} from '../tools/build-drawing-process.mjs';
+import {readFileSync} from 'node:fs';
+import {buildDrawingProcessPage, loadDrawingProcessInputs} from '../tools/build-drawing-process.mjs';
 import {renderNoticeBlock, stripNoticeBlock} from '../assets/source-notices.js';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -129,4 +130,12 @@ test('notices are placed after the main landmark when the current availability r
   const page=buildDrawingProcessPage({...inputs,notices:kinds});
   assert.equal(stripNoticeBlock(page),plain);
   assert.ok(page.includes('<main id="main">'+renderNoticeBlock(kinds)));
+});
+test('the published page carries the registry notices, without the historical-derived notice',()=>{
+  const page=readFileSync(new URL('../drawing-process.html',import.meta.url),'utf8');
+  const registry=JSON.parse(readFileSync(new URL('../data/projections.json',import.meta.url),'utf8'));
+  assert.deepEqual(registry.pages['drawing-process.html'].notices,['historical-source','gated-access']);
+  assert.equal(page,buildDrawingProcessPage({...loadDrawingProcessInputs(),notices:registry.pages['drawing-process.html'].notices}));
+  assert.ok(page.includes(renderNoticeBlock(['historical-source','gated-access'])));
+  assert.ok(!page.includes('data-notice="historical-derived"'));
 });

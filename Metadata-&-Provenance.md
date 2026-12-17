@@ -179,7 +179,9 @@ The builder accepts each file only when its sha256 and size match the
 `cr:FileObject` that `croissant.json` publishes for it. It also checks that
 `SCHEMA.md` declares every observed value of `recording_mode`,
 `acquisition_protocol_version`, `recording_start_basis` and
-`finish_label_scope`.
+`finish_label_scope`. `SCHEMA.md` declares the `notes`, `provenance_status`
+and `evidence_method` columns too, but no closed vocabulary for them; see
+[Provenance-status and evidence-method vocabularies](#provenance-status-and-evidence-method-vocabularies).
 
 Hugging Face holds the authoritative values and definitions. This repository
 copies none of these files. [`data/current/source-receipt.json`](data/current/source-receipt.json)
@@ -200,7 +202,7 @@ In the current index:
 - `videoUrl` and `sourceUrl` are pinned to `resolve/2ec2ff325edffc171e942148c8123b00940f7a32/`.
 - `time` is `null` on the 37 records whose source `time` is blank.
 
-### Fields 17–26
+### Fields 17–29
 
 | # | Field | Source at v2.1.1 | Values at v2.1.1 |
 |---|---|---|---|
@@ -214,6 +216,12 @@ In the current index:
 | 24 | `finishLabelScope` | `metadata.csv` `finish_label_scope` | `complete_drawing_or_group` ×1,024; `historical_scope_unspecified` ×364 |
 | 25 | `recordingStartLocal` | `metadata.csv` `recording_start_local`; `null` when blank | present on 607 records, always with an explicit UTC offset |
 | 26 | `recordingStartBasis` | `metadata.csv` `recording_start_basis` | `device_filename_interpreted_in_declared_timezone` ×607; `not_in_timing_snapshot` ×547; `unknown` ×234 |
+| 27 | `recordNotes` | `metadata.csv` `notes`, verbatim; `null` when blank | present on 1,374 records; `null` on 14 |
+| 28 | `provenanceStatus` | `metadata.csv` `provenance_status`, verbatim; `null` when blank | a token from the vocabulary below; `null` on 20 records |
+| 29 | `evidenceMethod` | `metadata.csv` `evidence_method`, verbatim; `null` when blank | a token from the vocabulary below; `null` on the same 20 records |
+
+Fields 27–29 were appended after field 26; fields 1–26 kept their values and
+order. Historical-only records do not have fields 27–29.
 
 `SCHEMA.md` at `2ec2ff325edffc171e942148c8123b00940f7a32` (sha256
 `8bc996b00f26f09ccf359331e69a5e9b40ec710bcd0bf0f931c5da1b52dc6b58`, 24,135
@@ -239,6 +247,25 @@ applies them:
 - `finish_label_scope` says what a finish label covers: a complete drawing or
   group under protocol `standard-2026-08-27`, or an unspecified historical
   scope for other surviving labels.
+
+`SCHEMA.md` declares the source columns of fields 27–29, each a string or
+blank, in its historical provenance fields table at
+[lines 287–297](https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/blob/2ec2ff325edffc171e942148c8123b00940f7a32/SCHEMA.md#L287-L297).
+These lines, like the column table above, require approved Hugging Face access.
+In summary, as this projection applies them:
+
+- `notes` is free text with the record's evidence or qualifications. A
+  canonical file need not be an unaltered or full-duration master: `SCHEMA.md`
+  allows a shortened derivative to be canonical when `notes` discloses that
+  limitation ([lines 271–274](https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/blob/2ec2ff325edffc171e942148c8123b00940f7a32/SCHEMA.md#L271-L274)).
+  For example, the notes of `tla-c043b4f55b583c4e` say that its file is not a
+  full-duration master.
+- `provenance_status` is the record's current provenance-relationship status,
+  and `evidence_method` names the main evidence behind that status.
+- A blank provenance value means that the value is not documented or does not
+  apply, and must not be promoted to a verified relationship
+  ([lines 299–300](https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/blob/2ec2ff325edffc171e942148c8123b00940f7a32/SCHEMA.md#L299-L300)).
+  The current index holds `null`, and the dialog shows no row.
 
 ### Evidence-state vocabulary
 
@@ -267,6 +294,44 @@ token itself. Hugging Face follow-up 5 in
 [the sync record](docs/hf-v2.1.1-sync.md#hugging-face-follow-ups) asks for a
 hash-bound definition.
 
+### Provenance-status and evidence-method vocabularies
+
+`SCHEMA.md` is bound by croissant, but it names the observed
+`provenance_status` and `evidence_method` values only in an open "Observed …
+include" sentence ([lines 308–313](https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/blob/2ec2ff325edffc171e942148c8123b00940f7a32/SCHEMA.md#L308-L313))
+and defines none of them. `data/current/records.json` therefore lists them
+under `undeclaredVocabularies` as `metadata.provenance_status` and
+`metadata.evidence_method`, each with `"definitionPath": "SCHEMA.md"` and
+`"hashBound": false`. The dialog shows these tokens verbatim and claims no
+meaning for them.
+
+Observed `provenance_status` values (field 28), with the number of records
+carrying each:
+
+| Token | Records |
+|---|---|
+| `direct_root_upload` | 1,075 |
+| `legacy_match_verified` | 285 |
+| `legacy_candidates_rejected` | 5 |
+| `legacy_aliases_verified` | 1 |
+| `legacy_duplicate_removed` | 1 |
+| `tier_promotion_verified` | 1 |
+| blank (`null`) | 20 |
+
+Observed `evidence_method` values (field 29):
+
+| Token | Records |
+|---|---|
+| `manual_confirmation` | 1,051 |
+| `blob_identity` | 259 |
+| `commit_history` | 27 |
+| `visual_continuity` | 24 |
+| `visual_comparison` | 5 |
+| `blob_identity_and_physical_date` | 2 |
+| blank (`null`) | 20 |
+
+The two fields are blank on the same 20 records.
+
 ### Distinct concepts
 
 The current index and the dialog keep these concepts apart. None of them is
@@ -291,13 +356,22 @@ derived from another.
   - `finishLabelScope` says what the label covers. For `standard-2026-08-27` it
     is the complete drawing or recording group, not a per-file stop time. For
     older labels the scope is unspecified.
-  - The 24 records new at v2.1.1 share drawing-level finish labels.
+  - The 24 pending records share drawing-level finish labels. They were
+    ingested on Hugging Face at v1.0.0 (commit
+    `b87799a128b4e33a87b15c5ddffc0cf3823f6014`) and are in release v2.1.1, but
+    they are not in this site's historical index (`c8a93d4`).
 - **Recording start.**
   - `recordingStartLocal` is a reviewed start taken from the device filename,
     with an explicit UTC offset. It is present only when `recordingStartBasis`
     is `device_filename_interpreted_in_declared_timezone`.
   - Otherwise it is `null`, and the dialog shows "Not established".
   - It is never derived from the finish label or the duration.
+- **Record qualification and evidence status.**
+  - `recordNotes`, `provenanceStatus` and `evidenceMethod` describe the
+    recording file itself: its qualifications and the evidence for its
+    provenance relationship.
+  - They are separate from the work link's notes and evidence state (fields
+    21 and 23), which describe the link between the recording and its work.
 - **Work identity.**
   - `workId` is the creator-confirmed work that the recording belongs to.
   - The link fields (20–23) keep the link's evidence and qualifications
@@ -307,7 +381,7 @@ derived from another.
   - The browser groups strict consecutive `Rec01`…`RecNN` filename runs for
     viewing. This is a presentation heuristic.
   - Current records use no insertion projection.
-  - Explicit sequence evidence for the 24 new records is in
+  - Explicit sequence evidence for the 24 pending records is in
     `Standard_Time_Lapses/Provenance/2026-11-19/fragment_sequence_relationships.csv`.
     Croissant does not bind that file, so the browser does not use it (Hugging
     Face follow-up 8).
@@ -317,6 +391,9 @@ derived from another.
 
 For a current record, the recording dialog adds these rows:
 - Index layer
+- Record qualification (`recordNotes`, verbatim), shown only when present
+- Provenance status (`provenanceStatus`, the raw token), shown only when present
+- Evidence method (`evidenceMethod`, the raw token), shown only when present
 - Work identity
 - Work link
 - Work link evidence
@@ -325,7 +402,12 @@ For a current record, the recording dialog adds these rows:
 - Recording start (device filename)
 - Recording start basis
 
-The labels are display aids; the stored values stay verbatim tokens. A
+The labels are display aids; the stored values stay verbatim tokens. The
+dialog calls the Hugging Face file the "source recording" (for example
+"Motion preview · source recording requires approved Hugging Face access"),
+because a record's qualification can say that the file is a shortened
+derivative. The dialog also says that photograph, real-time and native-frame
+details shown with a current record come from historical projections. A
 historical-only record gains only the Index layer row. Its dialog says that the
 record was removed from Hugging Face `main` at v2.0.0 and that its source link
 stays pinned to `c8a93d4`.

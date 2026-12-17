@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -75,6 +75,59 @@ test("assertWritableOutput refuses the frozen historical index and its sequence 
   const syntheticRoot = temporaryDirectory(t);
   assert.throws(() => assertWritableOutput(join(syntheticRoot, "data", "records.json"), syntheticRoot), { message: FROZEN_MESSAGE });
   assert.throws(() => assertWritableOutput(join(syntheticRoot, "data", "sequence-insertions.json"), syntheticRoot), { message: FROZEN_MESSAGE });
+});
+
+test("assertWritableOutput follows symbolic links and hard links to the frozen outputs", async (t) => {
+  const { assertWritableOutput } = await load();
+  const directory = temporaryDirectory(t);
+  const refused = (path, label) => assert.throws(() => assertWritableOutput(path, root), { message: FROZEN_MESSAGE }, label);
+  for (const frozen of ["data/records.json", "data/sequence-insertions.json"]) {
+    const name = frozen.split("/")[1];
+    // A symbolic link to the file, absolute and relative.
+    symlinkSync(join(root, frozen), join(directory, `absolute-${name}`));
+    refused(join(directory, `absolute-${name}`), `absolute link to ${frozen}`);
+    symlinkSync(relative(directory, join(root, frozen)), join(directory, `relative-${name}`));
+    refused(join(directory, `relative-${name}`), `relative link to ${frozen}`);
+    // A chain of links.
+    symlinkSync(join(directory, `absolute-${name}`), join(directory, `chain-${name}`));
+    refused(join(directory, `chain-${name}`), `link chain to ${frozen}`);
+  }
+  // A symbolic link to the data directory, or to the repository itself.
+  symlinkSync(join(root, "data"), join(directory, "datadir"));
+  refused(join(directory, "datadir", "records.json"), "linked data directory");
+  refused(join(directory, "datadir", "sequence-insertions.json"), "linked data directory");
+  refused(`${join(directory, "datadir", "current")}/../records.json`, "'..' after a linked directory");
+  symlinkSync(root, join(directory, "repository"));
+  refused(join(directory, "repository", "data", "records.json"), "linked repository");
+  // '..' is applied after following a link, as the kernel does: datadir/current/..
+  // is data/, not the temporary directory.
+  symlinkSync(join(root, "data", "current"), join(directory, "currentdir"));
+  refused(`${join(directory, "currentdir")}/../records.json`, "'..' out of a linked subdirectory");
+  // A hard link is the same file.
+  try {
+    linkSync(join(root, "data/records.json"), join(directory, "hardlink.json"));
+  } catch (error) {
+    if (!["EXDEV", "EPERM", "ENOTSUP"].includes(error.code)) throw error;
+  }
+  if (existsSync(join(directory, "hardlink.json"))) refused(join(directory, "hardlink.json"), "hard link");
+
+  // A dangling link into a synthetic root whose frozen output does not exist yet.
+  const syntheticRoot = temporaryDirectory(t);
+  mkdirSync(join(syntheticRoot, "data"));
+  symlinkSync(join(syntheticRoot, "data", "records.json"), join(directory, "dangling.json"));
+  assert.throws(() => assertWritableOutput(join(directory, "dangling.json"), syntheticRoot), { message: FROZEN_MESSAGE });
+  symlinkSync("records.json", join(syntheticRoot, "data", "relative-dangling.json"));
+  symlinkSync(join(syntheticRoot, "data", "relative-dangling.json"), join(directory, "via-relative.json"));
+  assert.throws(() => assertWritableOutput(join(directory, "via-relative.json"), syntheticRoot), { message: FROZEN_MESSAGE });
+
+  // Links to other files stay writable, and a link loop is refused.
+  symlinkSync(join(directory, "elsewhere.json"), join(directory, "other.json"));
+  assert.doesNotThrow(() => assertWritableOutput(join(directory, "other.json"), root));
+  assert.doesNotThrow(() => assertWritableOutput(join(directory, "datadir", "current", "records.json"), root));
+  symlinkSync(join(directory, "loop-b"), join(directory, "loop-a"));
+  symlinkSync(join(directory, "loop-a"), join(directory, "loop-b"));
+  assert.throws(() => assertWritableOutput(join(directory, "loop-a"), root), /symbolic link/i);
+  assert.equal(readFileSync(join(root, "data/records.json")).length, 1420733, "the guard never writes");
 });
 
 test("assertWritableOutput accepts temporary and current-layer paths", async (t) => {

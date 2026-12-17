@@ -335,6 +335,39 @@ test("current index validation rejects a bad work link source revision or qualif
   }
 });
 
+test("the committed current index carries the record qualification and evidence fields", () => {
+  for (const record of currentPayload.records) {
+    for (const field of ["recordNotes", "provenanceStatus", "evidenceMethod"]) {
+      assert.ok(Object.hasOwn(record, field), `${record.recordId} ${field}`);
+    }
+  }
+  // Blank metadata.csv cells are null, not empty strings.
+  assert.ok(currentPayload.records.some((record) => record.recordNotes === null));
+  assert.ok(currentPayload.records.some((record) => record.provenanceStatus === null));
+  assert.ok(currentPayload.records.some((record) => record.evidenceMethod === null));
+});
+
+test("current index validation requires the record qualification and evidence fields as string or null", () => {
+  for (const [field, message] of [
+    ["recordNotes", /invalid record qualification/],
+    ["provenanceStatus", /invalid provenance status/],
+    ["evidenceMethod", /invalid evidence method/],
+  ]) {
+    for (const value of [undefined, "", 7, false, ["manual_confirmation"]]) {
+      assert.throws(() => validateCurrent(withRecordPatch(() => true, { [field]: value })),
+        invalidPayloadMatching(message), `${field}=${String(value)}`);
+    }
+    const { [field]: _omitted, ...withoutField } = currentPayload.records[0];
+    assert.throws(
+      () => validateCurrent({ ...currentPayload, records: [withoutField, ...currentPayload.records.slice(1)] }),
+      invalidPayloadMatching(message), `${field} missing`);
+    // A null (blank in metadata.csv) or a non-empty string is accepted verbatim; the
+    // vocabularies are not closed, so an unseen well-formed value is kept as it is.
+    assert.doesNotThrow(() => validateCurrent(withRecordPatch(() => true, { [field]: null })), `${field}=null`);
+    assert.doesNotThrow(() => validateCurrent(withRecordPatch(() => true, { [field]: "new_value" })), field);
+  }
+});
+
 test("loadRecords uses an injected validator for the parsed payload", async () => {
   const calls = [];
   const validated = { validated: true };

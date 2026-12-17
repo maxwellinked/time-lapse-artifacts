@@ -29,11 +29,11 @@ export const PROJECTION_STATUSES = Object.freeze(["current", "historical", "pinn
 export const SOURCE_NOTICES_PATH = "assets/source-notices.js";
 
 const REVISION = /^[0-9a-f]{40}$/;
-const REVISION_PREFIX = /^[0-9a-f]{7,39}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const PAGE_PATH = /^(?:inspection\/)?[^/]+\.html$/;
 const FILE_OBJECT_USES = new Set(["input", "recorded", "out_of_scope"]);
 const NOT_ACCEPTED_REASONS = new Set(["not_bound_by_croissant", "documentation_not_bound"]);
+const EVIDENCE_STATES = new Set(["revision", "date"]);
 const HF_REVISION_URL =
   /https:\/\/huggingface\.co\/datasets\/maxwellinked\/time-lapse-artifacts(?:-derived)?\/(?:resolve|blob|tree|raw)\/([0-9a-f]{40})\//g;
 
@@ -147,10 +147,40 @@ function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+// The browser constants carry an event without its registry-only receipt,
+// repository and evidence.
 function stripEventForBrowser(event) {
   if (!isObject(event)) return event;
-  const { receipt: _receipt, repository: _repository, ...rest } = event;
+  const { receipt: _receipt, repository: _repository, evidence: _evidence, ...rest } = event;
   return rest;
+}
+
+// An event's evidence is a croissant-bound file of the current source revision
+// that states the event's revision (and its date, when one is recorded).
+function validateEventEvidence(registry, id, event, fail) {
+  if (event.evidence === undefined) return;
+  const evidence = event.evidence;
+  if (!isObject(evidence)) {
+    fail(`Registry event ${id} evidence must be an object`);
+    return;
+  }
+  if (evidence.repository !== registry.sourceRepository || evidence.revision !== registry.current?.revision) {
+    fail(`Registry event ${id} evidence must be read at the current source revision ${registry.current?.revision}`);
+  }
+  const fileObject = registry.current?.fileObjects?.[evidence.croissantFileObject];
+  if (!isObject(fileObject) || fileObject.path !== evidence.path || fileObject.sha256 !== evidence.sha256 ||
+      fileObject.bytes !== evidence.bytes || typeof evidence.section !== "string" || evidence.section === "") {
+    fail(`Registry event ${id} evidence ${evidence.path} differs from registry current.fileObjects.${evidence.croissantFileObject}`);
+  }
+  const states = evidence.states;
+  if (!Array.isArray(states) || !states.includes("revision") || states.some((state) => !EVIDENCE_STATES.has(state)) ||
+      new Set(states).size !== states.length) {
+    fail(`Registry event ${id} evidence must state the revision (states: "revision", optionally "date")`);
+  } else if (states.includes("date") !== (event.date !== null)) {
+    fail(event.date === null
+      ? `Registry event ${id} evidence states a date, but the event date is null`
+      : `Registry event ${id} records a date that its evidence does not state`);
+  }
 }
 
 function validateTopLevel(registry, fail) {
@@ -182,12 +212,16 @@ function validateTopLevel(registry, fail) {
 
   if (!isObject(registry.events)) fail("Registry events must be an object");
   for (const [id, event] of Object.entries(registry.events ?? {})) {
-    const revisionOk = REVISION.test(event?.revision ?? "") || (event?.revision === null && REVISION_PREFIX.test(event?.revisionPrefix ?? ""));
+    // Hugging Face publishes the full commit of each release event; a prefix
+    // alone is not a revision pin.
     if (!isObject(event) || ![SOURCE_REPOSITORY, DERIVED_REPOSITORY].includes(event.repository) || typeof event.tag !== "string" ||
-        !revisionOk || !(event.date === null || /^\d{4}-\d{2}-\d{2}$/.test(event.date ?? "")) ||
+        !REVISION.test(event.revision ?? "") || Object.hasOwn(event, "revisionPrefix") ||
+        !(event.date === null || /^\d{4}-\d{2}-\d{2}$/.test(event.date ?? "")) ||
         !REVISION.test(event.retainedRevision ?? "")) {
-      fail(`Registry event ${id} must hold a repository, tag, revision (or null with revisionPrefix), date and retainedRevision`);
+      fail(`Registry event ${id} must hold a repository, tag, 40-hex revision, date and retainedRevision`);
+      continue;
     }
+    validateEventEvidence(registry, id, event, fail);
   }
 
   const freeze = registry.freeze;

@@ -15,6 +15,8 @@ import {
 } from "../assets/source-notices.js";
 import {
   DEFINITIONS,
+  REGISTRY_DRIFT_MESSAGE,
+  assertRegistryMatchesDefinitions,
   buildRegistry,
   resolveRevision,
   serializeRegistry,
@@ -37,13 +39,23 @@ const HIST = "c8a93d435ebd3e32f6041611102df59e09c84942";
 const EXTRA = "07df3064092099b5c97c8a4f54685b1a931d9f22";
 const OTHER = "dcfe6cb22fe20bc6677464875f2333600f32bf64";
 const DERIVED = "4b0870f45eac36c53b1084305934471ee8dd273b";
+// Derived v2.0.0, published in full in ADDITIONAL_PERMISSIONS.md section 3(a) at
+// 2ec2ff3 (croissant FileObject file-additional-permissions) and in the HF card.
+const DERIVED_V2_0_0 = "f0e8021e8586016ea2cbace7a3c265d07adb396e";
+const ADDITIONAL_PERMISSIONS = Object.freeze({
+  path: "ADDITIONAL_PERMISSIONS.md",
+  sha256: "af99c4f820342a33cf1b8d18838cbd8d4554e9ea479446ea8bef579daa05640f",
+  bytes: 11744,
+});
 
 const SOURCE_URL = (revision, path) =>
   `https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/resolve/${revision}/${path}`;
 const DERIVED_URL = (revision, path) =>
   `https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts-derived/resolve/${revision}/${path}`;
 
-// Section 3.5 of the spec, verbatim.
+// Section 3.5 of the spec, plus the three replay outputs of the frozen
+// confirmed-work and photo-selection receipts that are unchanged since the
+// freeze base (review fix FA).
 const SPEC_FREEZE_ROOTS = [
   "data/records.json",
   "data/physical-references.json",
@@ -68,6 +80,9 @@ const SPEC_FREEZE_ROOTS = [
   "assets/record-anchors/",
   "assets/visual-anchors/",
   "assets/native-inspection-index.js",
+  "assets/drawing-archive.js",
+  "assets/photograph-downloads.js",
+  "assets/selected-fronts.js",
   "reference-previews/",
   "selected-fronts/",
   "reviewed-photographs/",
@@ -91,7 +106,9 @@ const SPEC_ALLOWED_ADDITIONS = [
 const SPEC_PAGES = {
   "index.html": [["current-index", "historical-views", "gated-access", "historical-photographs", "historical-real-time"], false],
   "drawings.html": [["historical-source", "gated-access"], true],
-  "drawing-process.html": [["historical-source", "historical-derived", "gated-access"], true],
+  // Its derived links are Drawing_Process files at 63fe923, still on derived main:
+  // the historical-derived notice (removed, retained at 85f7583c) is not true there.
+  "drawing-process.html": [["historical-source", "gated-access"], true],
   "photograph-clarifications.html": [["historical-source", "gated-access"], true],
   "real-time-recordings.html": [["historical-source", "gated-access"], true],
   "real-time-viewing.html": [["historical-source", "gated-access"], true],
@@ -109,7 +126,7 @@ const SPEC_PROJECTIONS = {
   "sequence-insertions": ["historical", ["source-v2.0.0"]],
   "real-time": ["historical", ["source-v2.0.0"]],
   "real-time-orientation": ["historical", ["source-v2.0.0"]],
-  "drawing-process": ["historical", ["source-v2.0.0", "derived-v2.0.0"]],
+  "drawing-process": ["historical", ["source-v2.0.0"]],
   "native-companions": ["historical", ["source-v2.0.0", "derived-v2.0.0"]],
   "inspection-v1": ["pinned", []],
 };
@@ -599,6 +616,79 @@ test("V11: SOURCE_EVENTS and CURRENT_SOURCE must equal the registry", () => {
     /HISTORICAL_LAYER_REVISION .*differs from the historical-records pin of data\/records\.json/);
 });
 
+test("V1: every event names a full 40-hex revision; a prefix alone is refused", () => {
+  assert.doesNotThrow(memoryCase());
+  const prefixOnly = memoryCase({
+    mutateRegistry(registry) {
+      Object.assign(registry.events["derived-v2.0.0"], { revision: null, revisionPrefix: "f0e8021e" });
+    },
+    sourceNotices: { CURRENT_SOURCE, HISTORICAL_LAYER_REVISION, NOTICE_TEXTS,
+      SOURCE_EVENTS: { ...clone(SOURCE_EVENTS), "derived-v2.0.0": { ...clone(SOURCE_EVENTS["derived-v2.0.0"]), revision: null, revisionPrefix: "f0e8021e" } } },
+  });
+  assert.throws(prefixOnly, /Registry event derived-v2\.0\.0 must hold a repository, tag, 40-hex revision, date and retainedRevision/);
+  const short = memoryCase({ mutateRegistry(registry) { registry.events["derived-v2.0.0"].revision = "f0e8021e"; } });
+  assert.throws(short, /Registry event derived-v2\.0\.0 must hold a repository, tag, 40-hex revision/);
+});
+
+test("V1: event evidence must be a croissant-bound file of the current source revision", () => {
+  const evidence = {
+    repository: "maxwellinked/time-lapse-artifacts",
+    revision: CUR,
+    path: ADDITIONAL_PERMISSIONS.path,
+    section: "3(a)",
+    croissantFileObject: "file-additional-permissions",
+    sha256: ADDITIONAL_PERMISSIONS.sha256,
+    bytes: ADDITIONAL_PERMISSIONS.bytes,
+    states: ["revision"],
+  };
+  const withEvidence = (change) => memoryCase({
+    mutateRegistry(registry) {
+      registry.current.fileObjects = {
+        "file-additional-permissions": { ...ADDITIONAL_PERMISSIONS, use: "recorded", retainedPath: null },
+      };
+      registry.events["derived-v2.0.0"].evidence = clone(evidence);
+      change?.(registry.events["derived-v2.0.0"], registry);
+    },
+  });
+  assert.doesNotThrow(withEvidence(), "evidence is registry-only: the browser constants do not carry it");
+  const cases = [
+    [(event) => { event.evidence.sha256 = "0".repeat(64); }, /event derived-v2\.0\.0 evidence ADDITIONAL_PERMISSIONS\.md differs from registry current\.fileObjects\.file-additional-permissions/],
+    [(event) => { event.evidence.bytes += 1; }, /evidence ADDITIONAL_PERMISSIONS\.md differs from registry current\.fileObjects/],
+    [(event) => { event.evidence.croissantFileObject = "file-license"; }, /evidence ADDITIONAL_PERMISSIONS\.md differs from registry current\.fileObjects\.file-license/],
+    [(event) => { event.evidence.revision = HIST; }, /event derived-v2\.0\.0 evidence must be read at the current source revision/],
+    [(event) => { event.evidence.repository = "maxwellinked/time-lapse-artifacts-derived"; }, /event derived-v2\.0\.0 evidence must be read at the current source revision/],
+    [(event) => { event.evidence.states = []; }, /event derived-v2\.0\.0 evidence must state the revision/],
+    [(event) => { event.evidence.states = ["revision", "date"]; }, /event derived-v2\.0\.0 evidence states a date, but the event date is null/],
+    [(event) => { event.evidence.states = ["revision", "author"]; }, /event derived-v2\.0\.0 evidence must state the revision/],
+  ];
+  for (const [change, pattern] of cases) assert.throws(withEvidence(change), pattern, String(pattern));
+});
+
+test("registry drift: the committed data/projections.json must equal a fresh build from DEFINITIONS", () => {
+  const files = memoryFiles();
+  const fs = memoryFs(files);
+  files.set("data/projections.json", Buffer.from(serializeRegistry(buildRegistry(MEM_ROOT, MEMORY_DEFINITIONS, { fs }))));
+  assert.doesNotThrow(() => assertRegistryMatchesDefinitions(MEM_ROOT, { fs, definitions: MEMORY_DEFINITIONS }));
+
+  // Dropping a freeze root in the JSON alone would switch the freeze off for it.
+  const edited = JSON.parse(files.get("data/projections.json"));
+  edited.freeze.roots = edited.freeze.roots.filter((entry) => entry !== "previews/");
+  files.set("data/projections.json", Buffer.from(serializeRegistry(edited)));
+  assert.throws(() => assertRegistryMatchesDefinitions(MEM_ROOT, { fs, definitions: MEMORY_DEFINITIONS }),
+    { message: REGISTRY_DRIFT_MESSAGE });
+  assert.match(REGISTRY_DRIFT_MESSAGE,
+    /^data\/projections\.json differs from the registry built from DEFINITIONS; review the change, then run node tools\/build-projection-registry\.mjs --write$/);
+
+  // A widened allowedRevisions list or a changed status is drift too.
+  const widened = JSON.parse(serializeRegistry(buildRegistry(MEM_ROOT, MEMORY_DEFINITIONS, { fs })));
+  widened.projections[2].allowedRevisions = [...widened.projections[2].allowedRevisions, OTHER].sort();
+  files.set("data/projections.json", Buffer.from(serializeRegistry(widened)));
+  assert.throws(() => assertRegistryMatchesDefinitions(MEM_ROOT, { fs, definitions: MEMORY_DEFINITIONS }), { message: REGISTRY_DRIFT_MESSAGE });
+
+  files.delete("data/projections.json");
+  assert.throws(() => assertRegistryMatchesDefinitions(MEM_ROOT, { fs, definitions: MEMORY_DEFINITIONS }), /data\/projections\.json is missing/);
+});
+
 // ---------------------------------------------------------------- the real registry
 
 test("DEFINITIONS hold exactly the section 3.5 freeze roots, additions, pages and projections", () => {
@@ -622,6 +712,73 @@ test("DEFINITIONS hold exactly the section 3.5 freeze roots, additions, pages an
   assert.deepEqual({ tag: DEFINITIONS.current.tag, revision: DEFINITIONS.current.revision }, { ...CURRENT_SOURCE });
   assert.equal(DEFINITIONS.events["source-v2.0.0"].receipt.status, "observed_unanchored");
   assert.ok(Object.isFrozen(DEFINITIONS) && Object.isFrozen(DEFINITIONS.projections[0].files));
+});
+
+test("the derived v2.0.0 event records the full commit Hugging Face publishes, with croissant-bound evidence", () => {
+  const event = DEFINITIONS.events["derived-v2.0.0"];
+  assert.deepEqual(Object.keys(event), ["repository", "tag", "revision", "date", "retainedRevision", "evidence"]);
+  assert.equal(event.repository, "maxwellinked/time-lapse-artifacts-derived");
+  assert.equal(event.tag, "v2.0.0");
+  assert.equal(event.revision, DERIVED_V2_0_0);
+  assert.equal(event.date, null, "no Hugging Face file read for this sync states the derived release date");
+  assert.equal(event.retainedRevision, "85f7583c79618794048faa58fb8259b589a50e39");
+  assert.deepEqual(JSON.parse(JSON.stringify(event.evidence)), {
+    repository: "maxwellinked/time-lapse-artifacts",
+    revision: CUR,
+    path: "ADDITIONAL_PERMISSIONS.md",
+    section: "3(a)",
+    croissantFileObject: "file-additional-permissions",
+    sha256: ADDITIONAL_PERMISSIONS.sha256,
+    bytes: ADDITIONAL_PERMISSIONS.bytes,
+    states: ["revision"],
+  });
+  // The evidence is the croissant FileObject the registry already records.
+  const fileObject = DEFINITIONS.current.fileObjects["file-additional-permissions"];
+  assert.deepEqual([fileObject.path, fileObject.sha256, fileObject.bytes],
+    [ADDITIONAL_PERMISSIONS.path, ADDITIONAL_PERMISSIONS.sha256, ADDITIONAL_PERMISSIONS.bytes]);
+  // The browser constant carries the same event without the registry-only evidence.
+  assert.deepEqual({ ...SOURCE_EVENTS["derived-v2.0.0"] }, {
+    tag: "v2.0.0",
+    revision: DERIVED_V2_0_0,
+    date: null,
+    retainedRevision: "85f7583c79618794048faa58fb8259b589a50e39",
+  });
+  const committed = loadRegistry(REPO).events["derived-v2.0.0"];
+  assert.equal(committed.revision, DERIVED_V2_0_0);
+  assert.equal("revisionPrefix" in committed, false);
+});
+
+test("drawing-process: only inspection/native.html carries the historical-derived notice", () => {
+  // Drawing_Process/2026-11-13 at derived 63fe923 is still on derived main, so
+  // neither the page nor its projection is tied to the derived v2.0.0 removal.
+  assert.deepEqual([...DEFINITIONS.pages["drawing-process.html"].notices], ["historical-source", "gated-access"]);
+  assert.deepEqual([...DEFINITIONS.projections.find((projection) => projection.id === "drawing-process").events], ["source-v2.0.0"]);
+  assert.deepEqual([...DEFINITIONS.pages["inspection/native.html"].notices], ["historical-source", "historical-derived", "gated-access"]);
+  assert.deepEqual([...DEFINITIONS.projections.find((projection) => projection.id === "native-companions").events],
+    ["source-v2.0.0", "derived-v2.0.0"]);
+  const committed = loadRegistry(REPO);
+  assert.deepEqual(committed.pages["drawing-process.html"].notices, ["historical-source", "gated-access"]);
+  assert.deepEqual(committed.projections.find((projection) => projection.id === "drawing-process").events, ["source-v2.0.0"]);
+});
+
+test("every replay output of the frozen receipts is frozen, unless the sync legitimately changed it", () => {
+  // Pages this sync changed on purpose: the layered browser and the pages that
+  // carry a notice block (each strips back to its freeze base, checked by V8).
+  const changedOnPurpose = new Set(["index.html", "assets/app.js", "assets/style.css", "assets/data-loader.js",
+    ...Object.entries(DEFINITIONS.pages).filter(([, entry]) => entry.stripToFreezeBase).map(([page]) => page)]);
+  const outputs = new Set();
+  for (const receipt of ["data/confirmed-work-refresh.json", "data/photo-selection-projection.json"]) {
+    for (const path of Object.keys(JSON.parse(readFileSync(join(REPO, receipt), "utf8")).outputs)) outputs.add(path);
+  }
+  const roots = DEFINITIONS.freeze.roots;
+  const frozen = (path) => roots.some((entry) => (entry.endsWith("/") ? path.startsWith(entry) : path === entry));
+  const uncovered = [...outputs].filter((path) => !frozen(path) && !changedOnPurpose.has(path)).sort();
+  assert.deepEqual(uncovered, []);
+  for (const path of ["assets/drawing-archive.js", "assets/photograph-downloads.js", "assets/selected-fronts.js"]) {
+    assert.ok(outputs.has(path) && roots.includes(path), path);
+    const base = execFileSync("git", ["show", `${BASE}:${path}`], { cwd: REPO, maxBuffer: 16 * 1024 * 1024 });
+    assert.ok(base.equals(readFileSync(join(REPO, path))), `${path} equals its freeze-base bytes`);
+  }
 });
 
 test("the committed registry pins every data/ file and every page, with no retained Hugging Face copies", () => {

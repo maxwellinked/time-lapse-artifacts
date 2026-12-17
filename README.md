@@ -40,12 +40,17 @@ site therefore keeps two recording layers.
 
 - **Current layer.** [`data/current/records.json`](data/current/records.json)
   is built from the v2.1.1 inputs. It holds 1,388 canonical Standard recordings
-  of 442 active works, with 26 fields per record: the 16 browser fields, plus
-  the source hash and size, the work link and the timing qualifications. See
-  [the current record fields](Metadata-&-Provenance.md#current-record-fields-hugging-face-v211-december-17-2026).
+  of 442 active works, with 29 fields per record: the 16 browser fields, plus
+  the source hash and size, the work link, the timing qualifications and the
+  record's own qualification, provenance status and evidence method (from
+  `metadata.csv` `notes`, `provenance_status` and `evidence_method`, verbatim).
+  See [the current record fields](Metadata-&-Provenance.md#current-record-fields-hugging-face-v211-december-17-2026).
 - **Historical layer.** [`data/records.json`](data/records.json) is frozen at
   Hugging Face `c8a93d435ebd3e32f6041611102df59e09c84942` with 1,419 recordings.
-  Every other existing data, manifest and media file is frozen with it.
+  Every other existing data, manifest and media file is frozen with it, and so
+  are the three browser scripts that the historical replays generate
+  (`assets/drawing-archive.js`, `assets/photograph-downloads.js` and
+  `assets/selected-fronts.js`).
   These files stay byte-identical to the freeze base
   `7b03561c9c715d672bdbf2ace3437830da741366`, and validation fails on any change
   except the allowed additions.
@@ -59,16 +64,25 @@ site therefore keeps two recording layers.
   was removed from Hugging Face `main` at v2.0.0 and that its source link stays
   pinned to `c8a93d4`.
 - The 1,364 records in both layers show their current values.
-- The 24 records new in v2.1.1 show "Preview pending". They have no motion
-  preview or record anchor until an access-approved build generates them (see
-  below).
+- 24 current records show "Preview pending". These recordings of two 14x17
+  drawings were ingested on Hugging Face at v1.0.0 (commit
+  `b87799a128b4e33a87b15c5ddffc0cf3823f6014`) and are in release v2.1.1, but
+  they are not in this site's historical index (`c8a93d4`), from which the
+  earlier public previews were built. They have no motion preview or record
+  anchor until an access-approved build generates them (see below).
+- A current record's dialog also shows its record qualification, provenance
+  status and evidence method, verbatim from `metadata.csv`, when Hugging Face
+  gives them. A qualification can say, for example, that the source file is a
+  shortened derivative rather than a full-duration master, so the dialog calls
+  the Hugging Face file the "source recording".
 
 **Historical and pinned views.** The photograph, real-time,
 sequence-insertion, drawing-process and native-companion views are historical
 projections, and the inspection v1 page is a pinned snapshot. Each keeps its
-original pins, and its page says so. Photograph and real-time details shown
-with a current record come from these historical projections, and the dialog
-says that too.
+original pins, and its page says so. Photograph, real-time and native-frame
+details shown with a current record come from these historical projections,
+and the dialog says that too; its native link reads "Inspect 21 historical
+native frames (pinned derived pack) →".
 
 **Registry and notices.**
 - [`data/projections.json`](data/projections.json) lists 12 projections. Each
@@ -80,7 +94,8 @@ says that too.
 - The registry also records the freeze base and its roots, and the notices that
   each HTML page must carry.
 - The notice texts live only in [`assets/source-notices.js`](assets/source-notices.js).
-  Pages carry them as `<p class="source-notice" data-notice="…">` paragraphs.
+  Pages carry them as `<p class="source-notice" data-notice="…">` paragraphs
+  inside one `<section class="source-notices" data-notice-block="v1" …>` block.
 - Each historical page carries one notice block; removing it restores the
   freeze-base bytes.
 - [The v2.1.1 sync record](docs/hf-v2.1.1-sync.md) lists every projection with
@@ -93,8 +108,8 @@ says that too.
 - Anonymous `resolve`, `raw` and `blob` requests return 401. Only the
   repository-root `README.md` and `LICENSE` and the tree pages are public.
 - Links on this site stay pinned. Every page that links gated files says that
-  they require approved Hugging Face access. So do the error messages for full
-  recordings, real-time sources and inspection frames.
+  they require approved Hugging Face access. So do the error messages for
+  source recordings, real-time sources and inspection frames.
 - No gated media is mirrored here. The public copies made earlier stay public:
   the 1,419 motion previews, the record anchors, the 435 selected-front JPEGs
   and the 3 reviewed JPEGs. New previews follow the same rule.
@@ -126,7 +141,12 @@ node tools/validate.mjs
     or with `/` flattened to `__` (for example `Work_Identity__works.csv`).
   - The builder refuses any input whose sha256 or size differs from croissant.
   - The token-backed `pinned-reproduction` CI job runs this check from Hugging
-    Face git objects.
+    Face git objects. It passed in CI run 49985222197 on commit `8944a3d`
+    (`CHECK PASS: current index matches Hugging Face v2.1.1 inputs (1388
+    records)`); see [the sync record](docs/hf-v2.1.1-sync.md#verification).
+- `node tools/build-projection-registry.mjs --check` and `node tools/validate.mjs`
+  both require `data/projections.json` to equal a fresh build from the
+  `DEFINITIONS` in `tools/build-projection-registry.mjs`.
 - `node tools/validate.mjs` needs the freeze base commit, so it needs a
   full-history checkout.
 
@@ -137,6 +157,12 @@ node tools/validate.mjs
     1,419 historical previews. The committed `.mp4` set must equal those
     previews plus the ones listed as `generated` in `previews/current-manifest.json`.
   - Pending records are allowed, but must have no preview or record-anchor file.
+- Without the flag, `node tools/validate.mjs` still fails on any
+  `previews/tla-*.mp4` or `assets/record-anchors/tla-*.webp`, of any size,
+  whose record is neither historical nor listed as `generated` in its current
+  manifest, and on any `previews/provenance/*.txt` not named
+  `<run id>-<run attempt>.txt` (the name `tools/publish-previews.sh` gives it).
+  The flag adds the check that no expected preview is missing.
 - `REQUIRE_PREVIEWS=1 REQUIRE_NO_PENDING=1 node tools/validate.mjs` also fails
   while either current media manifest lists a pending record. The error is
   `Pending previews remain: <n> (record anchors pending: <m>)`; today `<n>` is
@@ -167,11 +193,12 @@ gated (manual approval). Add a read token as the repository secret HF_TOKEN.`
 **Generate dynamic previews** fails with the same error while any preview is
 pending. The required `validate` job does not use the secret.
 
-**Previews for the 24 new records.** With the secret, the preview workflow on
+**Previews for the 24 pending records.** With the secret, the preview workflow on
 `main` does the following:
 1. It downloads each pending source with
    [`tools/hf-download.mjs`](tools/hf-download.mjs), at most two at a time,
-   and verifies it against `SHA256SUMS`. Each download needs its size plus
+   and verifies its sha256 against `SHA256SUMS` and its size against
+   `size_bytes` in `metadata.csv`. Each download needs its size plus
    1 GiB of free temporary space; the 24 sources total about 38 GB.
 2. It encodes the preview and the record anchor locally.
 3. It validates with `REQUIRE_PREVIEWS=1` and `REQUIRE_NO_PENDING=1`.
@@ -209,11 +236,15 @@ The normal site validator checks exact regeneration, declared media/source links
 and the homepage entry link.
 
 This page is now a historical projection: Hugging Face removed the source note
-from `main` at v2.0.0, and its derived files are retained at
-`85f7583c79618794048faa58fb8259b589a50e39`. The inputs under
+from `main` at v2.0.0. Its derived excerpts and previews were not removed. They
+stay pinned at derived revision `63fe923cd4399f1612005c4f68dd2f29822de815`, and
+a 2026-12-17 inventory found all 18 declared derivative files on the derived
+`main` with the same sizes. The page therefore carries the historical-source
+and gated-access notices, but no historical-derived notice. The inputs under
 `data/drawing-process-source/` are frozen. `--check` stays offline and still
-applies. Do not run `--sync`: it would fetch from the gated dataset without
-credentials and rewrite frozen inputs.
+applies. Regenerate the page only with the plain
+`node tools/build-drawing-process.mjs`. Do not run `--sync`: it would fetch from
+the gated dataset without credentials and rewrite frozen inputs.
 
 ## Source authority
 
@@ -535,14 +566,29 @@ Git history only to reproduce historical rendered index snapshots.
 
 ### Confirmed work appends
 
+**Historical procedure.** These steps built projections that are now frozen.
+`tools/refresh-confirmed-work-projection.py` writes `data/records.json` and
+other frozen files, such as `previews/manifest.json`,
+`data/selected-fronts.json` and `assets/selected-fronts.js`, and it has no
+freeze guard of its own. Its outputs also include `assets/app.js`,
+`index.html` and `drawings.html`, which have changed since the freeze base.
+Run it only in an isolated checkout at the freeze base
+`7b03561c9c715d672bdbf2ace3437830da741366`, to reproduce or audit those
+projections, and never in this checkout: here validation fails with `Frozen
+historical file changed`. Hugging Face changes now reach this site through the
+current layer; see [The current index](#the-current-index).
+
 The November 15 browser projection adds 38 Standard time-lapses and 36 real-time
 recordings for two creator-confirmed works. Its exact source confirmation,
 per-work counts, and prior browser commit are recorded in the `appendDefinition`
 of `data/confirmed-work-refresh.json`. The November 10 two-work/32-record and
 October 31 one-work/38-record contracts remain independently reproducible from
 their immutable browser snapshots.
-`data/records.json` remains the playback source pin, and the
-photograph registry keeps its own explicit source binding.
+In that historical procedure `data/records.json` was the playback source pin.
+It now pins only the historical layer: current records play from
+`data/current/records.json`, whose URLs resolve at v2.1.1
+(`2ec2ff325edffc171e942148c8123b00940f7a32`). The photograph registry keeps its
+own explicit source binding.
 
 `data/source-refresh.json` continues to describe the retained historical v1
 release of six unlinked Standard files and thirteen MOV files. It is not the
@@ -555,7 +601,8 @@ correction evidence. The source baseline separately binds 168 earlier
 Published confirmation bytes bind each new work's exact original path/hash/size
 membership. All five unselected work IDs appear in the source's sorted order.
 
-After the exact Hugging Face main revision is published and independently checked:
+In that isolated checkout, with the exact Hugging Face revision that was
+published and independently checked:
 
 ```console
 python3 -B tools/refresh-confirmed-work-projection.py --source-root /path/to/hf-git --source-revision <accepted-40-character-HF-commit> --browser-root . --generated-at YYYY-MM-DD --output . --append-definition /path/to/reviewed-append-definition.json
@@ -565,14 +612,23 @@ python3 -B tools/test-multiple-work-projection.py
 HF_SOURCE_ROOT=/path/to/hf-git python3 -B tools/test-pinned-reproduction.py
 ```
 
-Generate the ordinary motion previews and recording images before strict site
-validation. This source projection changes no gallery layout or navigation and
-uploads no original MP4, DNG or full-size photograph to GitHub.
+That checkout then generated the ordinary motion previews and recording images
+before strict site validation. This source projection changed no gallery layout
+or navigation and uploaded no original MP4, DNG or full-size photograph to
+GitHub.
 
 ### Coordinated Standard and real-time additions
 
-Use an isolated browser checkout and the reviewed, immutable Hugging Face commit.
-The additive tool can include a separately approved MOV append scope:
+**Historical procedure.** `tools/refresh-additive-projection.py` writes
+`data/records.json`, `data/source-refresh.json`, the real-time projection,
+`previews/manifest.json`, `assets/selected-fronts.js` and
+`assets/drawing-archive.js`, all of which are frozen here. Its outputs also
+include `assets/app.js`, `index.html` and `drawings.html`, which have changed
+since the freeze base. Like the confirmed-work procedure, run it only in an
+isolated checkout at the freeze base
+`7b03561c9c715d672bdbf2ace3437830da741366`, with the reviewed, immutable
+Hugging Face commit. In this checkout validation fails on its outputs. The
+additive tool can include a separately approved MOV append scope:
 
 ```console
 python3 -B tools/refresh-additive-projection.py --source-root /path/to/hf-git --source-revision <accepted-40-character-HF-commit> --browser-root . --browser-base <current-40-character-browser-commit> --generated-at YYYY-MM-DD --expected-additions <new-Standard-count> --expected-real-time-additions <new-MOV-count> --output .
@@ -604,10 +660,12 @@ default gallery images. The linked source contract records their qualifications.
 The movement investigation remains open and paused until the creator resumes it;
 this source publication adds no motor-control or paper-size-effect conclusion.
 
-Run `node tools/generate-previews.mjs --concurrency 6` on a machine with FFmpeg
-and network access, then `node tools/generate-record-anchors.mjs` before running
-`REQUIRE_PREVIEWS=1 node tools/validate.mjs`. Commit both `previews` and
-`assets/record-anchors`; the preview workflow performs these steps in that order.
+In this checkout, run `node tools/generate-previews.mjs` on a machine with
+FFmpeg, network access and `HF_TOKEN` set to a read token with approved access,
+then `node tools/generate-record-anchors.mjs`, before running
+`REQUIRE_PREVIEWS=1 node tools/validate.mjs`. Commit the new files in
+`previews` and `assets/record-anchors`; the preview workflow performs these
+steps in that order.
 
 **Layered mode.** Both generators run in layered mode because
 `data/projections.json` exists.
@@ -615,9 +673,10 @@ and network access, then `node tools/generate-record-anchors.mjs` before running
 - They work only on the current layer's pending records, listed in `previews/current-manifest.json` and `assets/record-anchors/current-manifest.json`.
 - `generate-previews.mjs` reads the token from `HF_TOKEN`, and takes it out of the environment before starting FFmpeg.
   - Without a token, it prints a notice and leaves every pending record pending.
-  - With a token, it downloads each source with `tools/hf-download.mjs`, at most two at a time, and accepts it only when its sha256 and size match `SHA256SUMS`. Before each download it checks for the source size plus 1 GiB of free temporary space.
+  - With a token, it downloads each source with `tools/hf-download.mjs`, at most two at a time (a higher `--concurrency` is capped at two). It accepts a download only when its sha256 equals the record's line in `SHA256SUMS` and its length equals the record's `size_bytes` in `metadata.csv`; `SHA256SUMS` lists no sizes. Before each download it checks for the source size plus 1 GiB of free temporary space.
   - It encodes from the local copy and deletes that copy afterwards.
-  - Only after every target succeeds does it move the records from `pending` to `generated` in `previews/current-manifest.json`.
+  - Only after every target succeeds does it move the records from `pending` to `generated` in `previews/current-manifest.json`. If any target fails, it deletes the previews it wrote in that run and leaves the manifest unchanged.
+- A generated preview whose file no longer matches its manifest entry is made again on the next run.
 - `generate-record-anchors.mjs` then makes the anchor for each generated preview and moves the record the same way in the anchor manifest.
 - Commit each new preview, its anchor and both current manifests together.
 On `main`, that workflow submits changes on a new `automation/recording-previews-*`
@@ -634,6 +693,10 @@ the primary position. The browser loads these clips only as they enter view and
 keeps them paused when reduced motion is requested. The manifest binds each
 preview to its record ID and Hub content identity, so unchanged clips are reused
 across source-revision refreshes while new or changed records are regenerated.
+In layered mode the frozen `previews/manifest.json` keeps that binding for the
+historical pack, and `previews/current-manifest.json` binds each generated
+preview to its record's integrity reference, source sha256 and size, and the
+preview's own sha256 and size.
 
 ## Physical-reference display previews
 
@@ -644,11 +707,22 @@ with pending previews have no anchor; their cards hide the anchor and make no
 request for it. No photograph availability is implied. These
 small images load lazily and do not fetch the photograph lookup. Generate them
 offline with `node tools/generate-record-anchors.mjs`, using the existing FFmpeg
-binary through `FFMPEG_PATH`. The manifest binds every output to its recording,
-source preview bytes and existing source integrity reference. Original footage
-and all photograph associations remain unchanged. Unchanged outputs are reused;
-the generator stages the complete set before replacing the current directory.
-An FFmpeg version difference alone does not invalidate verified image bytes.
+binary through `FFMPEG_PATH`. The generator runs in layered mode because
+`data/projections.json` exists. It never writes, stages or replaces the frozen
+`assets/record-anchors/manifest.json` or the historical WebPs. It appends an
+anchor only for each current record whose preview is listed as `generated` in
+`previews/current-manifest.json`, after checking the preview bytes against that
+entry. Each WebP is written beside the directory and then moved in, and the
+record moves from `pending` to `generated` in
+`assets/record-anchors/current-manifest.json`. If an anchor fails, the anchors
+written in that run are removed. An anchor whose preview was made again is set
+aside and redone. `--limit` and `--output` belong to the legacy mode only,
+which runs in a checkout without the registry and stages the complete set
+before replacing the directory. Each manifest binds every output to its
+recording, source preview bytes and existing source integrity reference.
+Original footage and all photograph associations remain unchanged. Unchanged
+outputs are reused. An FFmpeg version difference alone does not invalidate
+verified image bytes.
 Image settings, source-preview hashes, recording identities, and output hashes
 must still match. The manifest's `processing.ffmpegVersion` is the default encoder
 provenance; an entry's optional `ffmpegVersion` overrides it for newly encoded
@@ -658,7 +732,12 @@ Three fixed, decorative photographs in the page heading use separate 48-pixel
 WebP derivatives of already published, eligible photographs. Their source
 and output hashes are recorded in `assets/visual-anchors/manifest.json`. They add
 no recording associations or interactive behavior and do not load the photograph
-lookup. The combined image budget is 12 KiB. To regenerate them locally, use
+lookup. The combined image budget is 12 KiB. **Historical procedure.**
+`assets/visual-anchors/` is a frozen historical root, and
+`tools/generate-visual-anchors.mjs` has no freeze guard of its own, so run the
+steps below only in an isolated checkout at the freeze base
+`7b03561c9c715d672bdbf2ace3437830da741366`; in this checkout validation fails
+on any change. To regenerate them there, use
 Sharp 0.35.5 with its bundled libvips 8.18.7 and run
 `node tools/generate-visual-anchors.mjs`. Existing display JPEGs are reused as
 inputs. For a small source without a display JPEG, supply the published JPEG,
@@ -806,7 +885,9 @@ complete capture of the drawing process or eliminate unobserved intervals.
 Photos and downloads were projected from the authoritative HF registry at
 `c8a93d435ebd3e32f6041611102df59e09c84942`. Hugging Face removed that registry
 from `main` at v2.0.0, so the projection is now historical. Run the export
-below only in an isolated checkout; in this checkout its outputs are frozen.
+below only in an isolated checkout at the freeze base; in this checkout its
+outputs are frozen, including `assets/selected-fronts.js`,
+`assets/photograph-downloads.js` and `assets/drawing-archive.js`.
 Use tools/export-photo-selections.py with --source-root, --source-revision and
 --destination, then run the existing site validator and tests. The retained
 source registry and exact binding reject mixed work/source/display/download
@@ -818,8 +899,10 @@ choices. Historical recording and reference pins keep their own scope.
 mixed append contract used by the November 15 browser projection. The definition
 binds the source confirmation and unchanged ingest plan independently per mode.
 It contains no future source
-publication pin. Apply it only to the final verified Hugging Face commit with
-`refresh-confirmed-work-projection.py --append-definition`.
+publication pin. It belongs to the historical confirmed-work procedure: apply it
+with `refresh-confirmed-work-projection.py --append-definition`, only in an
+isolated checkout at the freeze base (see
+[Confirmed work appends](#confirmed-work-appends)).
 
 The adapter verifies all 74 positive work links, retains prior rows and
 photograph selections, and records the separate 64 source-photo containers
@@ -855,12 +938,21 @@ permissions ("CC+", `cc:morePermissions`) beyond CC BY-NC 4.0.
 Both Hugging Face datasets are gated: reading the files needs approved
 Hugging Face access.
 
-Cite the exact Hugging Face revision you used. The v2.1.1 citation in
-`croissant.json` cites
+Cite the exact Hugging Face revision you used. Hugging Face maps its two DOIs
+in the public dataset README
+([lines 475–478 at `98d913b`](https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/blob/98d913b7e143c6298c6581c9d13ea7239a5350ee/README.md#L475-L478))
+and in `releases/RELEASE_TRANSITION_V2.0.0.json`:
+- DOI [10.57967/hf/10529](https://doi.org/10.57967/hf/10529): the September 20,
+  2026 snapshot, 845 indexed video files, revision
+  `f6d92df35b8f9dd25e6ecd5289c73262080b0324`.
+- DOI [10.57967/hf/10449](https://doi.org/10.57967/hf/10449): the v0.5.1
+  snapshot, 709 indexed video files, revision
+  `0bbf65fc3024b412c76cd0e0076fce02618e4715`.
+
+The v2.1.1 citation in `croissant.json` cites
 `https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/tree/2ec2ff325edffc171e942148c8123b00940f7a32`
-with DOI [10.57967/hf/10529](https://doi.org/10.57967/hf/10529). `LICENSE`
-Part I also lists DOI [10.57967/hf/10449](https://doi.org/10.57967/hf/10449)
-among the preserved historical releases. Which DOI identifies which release is
-not yet stated on Hugging Face (follow-up 2 in
-[the sync record](docs/hf-v2.1.1-sync.md#hugging-face-follow-ups)). See
-[License & Citation](License-&-Citation.md) for details.
+but reuses DOI 10.57967/hf/10529, which identifies the September 20 snapshot,
+not v2.1.1 (follow-up 2 in
+[the sync record](docs/hf-v2.1.1-sync.md#hugging-face-follow-ups)). So cite
+v2.1.1 by its commit. See [License & Citation](License-&-Citation.md) for
+details.

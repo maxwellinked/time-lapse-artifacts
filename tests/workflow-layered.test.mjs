@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,7 +37,8 @@ const HF_STEPS = [
   "Check photograph projection and exact retained image identities",
   "Check published work-photograph access against source metadata",
   "Check pinned migration, retained displays and historical evidence",
-  "Check accepted source ledger path and symlink guards on Linux",
+  // Only git runs here: the next step runs the fetched test code without the token.
+  "Fetch accepted source ledger guard tests",
 ];
 const CURRENT_INPUTS = ["metadata.csv", "SHA256SUMS", "SCHEMA.md", "Work_Identity/works.csv", "Work_Identity/work_record_links.csv"];
 
@@ -195,6 +196,8 @@ test("pinned reproduction fails with the token-required error and a step summary
   const job = siteJobs.get("pinned-reproduction");
   assert.equal(job.steps[0].uses, "actions/checkout@v4");
   assert.equal(job.steps[0].with["fetch-depth"], "0");
+  // Code fetched from Hugging Face runs in this job: keep the GitHub token out of .git/config.
+  assert.equal(job.steps[0].with["persist-credentials"], "false");
   const access = job.steps[1];
   assert.equal(access.id, "access");
   assert.equal(access.name, "Check approved Hugging Face access");
@@ -300,6 +303,154 @@ test("fetch and verify steps fetch both v2.1.1 pins and give every git call the 
     assert.equal(call.token, null, "git never inherits HF_TOKEN itself");
     assert.ok(!JSON.stringify(call.args).includes(TOKEN) && !JSON.stringify(call.args).includes(BASIC), "no credential in argv");
   }
+});
+
+// A step that holds HF_TOKEN may run only this repository's own code: no `cd`, no
+// interpreter on anything but tools/ or inline `node -p`, and git show writes only
+// into $RUNNER_TEMP. Code fetched from Hugging Face runs in a step without the token.
+const REPOSITORY_CODE = [/^node tools\/[\w.-]+\.mjs(\s|$)/, /^node -p '/, /^python3 -B tools\/[\w.-]+\.py(\s|$)/];
+const INTERPRETER = /(?:^|[;&|(]|\$\(|\b(?:then|do|else)\s)\s*((?:python[\d.]*|node|bash|sh|zsh|perl|ruby|deno|bun|npx|npm|pip[\d.]*|source|\.|exec|eval|env)\s[^\n]*)/gm;
+const LEDGER_DIRECTORY = "accepted-source-wall-clock-tests";
+const LEDGER_FILES = ["wall_clock_declarations.py", "create_wall_clock_ledger.py", "test_wall_clock_declarations.py"];
+const LEDGER_TESTS = [
+  "tools.test_wall_clock_declarations.WallClockDeclarationTests.test_authoring_rejects_unsafe_output_paths_and_symlinks",
+  "tools.test_wall_clock_declarations.WallClockDeclarationTests.test_unsafe_or_mismatched_receipt_fails",
+];
+
+// The env GitHub gives a step: its `env:` map with the secret resolved to the fixture token.
+const stepEnv = (step) => Object.fromEntries(Object.entries(step.env).map(([key, value]) => [key, value === TOKEN_ENV ? TOKEN : value]));
+
+test("no step that holds HF_TOKEN runs code fetched from Hugging Face", async () => {
+  const { siteJobs, previewJobs } = await workflows();
+  let checked = 0;
+  for (const jobs of [siteJobs, previewJobs]) {
+    for (const job of jobs.values()) {
+      for (const step of job.steps.filter((candidate) => candidate.env.HF_TOKEN)) {
+        checked += 1;
+        const run = step.run ?? "";
+        const where = `${job.name}/${step.name}`;
+        assert.equal(step.uses, undefined, `${where} runs no action with the token`);
+        assert.doesNotMatch(run, /(^|[\s;&|(])(cd|pushd)\s/m, `${where} never changes into another directory`);
+        assert.doesNotMatch(run, /\b(PYTHONPATH|PYTHONSTARTUP|PYTHONHOME|NODE_OPTIONS|NODE_PATH|BASH_ENV|ENV|PATH|LD_PRELOAD)=/, `${where} keeps the interpreter search paths`);
+        assert.doesNotMatch(run, /git [^\n]*\bshow\b[^\n]*\|/, `${where} never pipes fetched bytes into a command`);
+        for (const [, call] of run.matchAll(INTERPRETER)) {
+          assert.ok(REPOSITORY_CODE.some((pattern) => pattern.test(call)), `${where} runs only repository code with the token: ${call}`);
+        }
+        for (const line of run.split("\n").filter((candidate) => /\bgit\b[^\n]*\bshow\b/.test(candidate))) {
+          const variable = line.match(/> "\$(\w+)\/[^"]*"$/)?.[1];
+          assert.ok(variable, `${where} writes git show output only to a file: ${line}`);
+          assert.match(run, new RegExp(`(^|\\s)${variable}="\\$RUNNER_TEMP/`, "m"), `${where} writes fetched files under $RUNNER_TEMP`);
+        }
+      }
+    }
+  }
+  assert.ok(checked >= HF_STEPS.length + 3, "every token-bearing step was checked");
+});
+
+test("the accepted source ledger guards fetch with the token and run the fetched code in a step without it", async (t) => {
+  const { siteJobs } = await workflows();
+  const job = siteJobs.get("pinned-reproduction");
+  const ledger = job.steps.filter((step) => (step.run ?? "").includes(LEDGER_DIRECTORY));
+  assert.ok(ledger.length >= 1);
+  const executes = ledger.filter((step) => /python3/.test(step.run));
+  assert.equal(executes.length, 1, "one step runs the fetched Hugging Face tests");
+  const [check] = executes;
+  assert.deepEqual(check.env, {}, "the step that runs fetched Hugging Face code has no HF_TOKEN in env");
+  assert.doesNotMatch(check.run, /HF_TOKEN|GIT_CONFIG|extraheader|basic|secrets\.|\bgit\b/, "and no git auth or git call");
+
+  const checkout = async (box, receipts) => {
+    const root = join(box.root, "checkout");
+    await mkdir(join(root, "data"), { recursive: true });
+    for (const [name, sourceRevision] of Object.entries(receipts)) {
+      await writeFile(join(root, "data", name), `${JSON.stringify({ schemaVersion: 1, sourceRevision }, null, 2)}\n`);
+    }
+    return root;
+  };
+  // A fake python3 records how it was started and whether any process from the
+  // step shell down to itself still carries the token or the git auth value.
+  const python = async (box) => {
+    await writeFile(join(box.bin, "python3"), `#!${process.execPath}
+const fs = require("node:fs");
+const secrets = ${JSON.stringify([TOKEN, BASIC])};
+const carried = (environ) => environ.split("\\0").filter((entry) => /^(HF_TOKEN|GIT_CONFIG_(COUNT|PARAMETERS|KEY_\\d+|VALUE_\\d+))=/.test(entry) ||
+  secrets.some((secret) => entry.includes(secret))).map((entry) => entry.split("=")[0]);
+const ancestors = [];
+let proc = fs.existsSync("/proc/self/environ");
+for (let pid = process.ppid; proc && pid > 1 && pid !== ${process.pid};) {
+  try {
+    ancestors.push(carried(fs.readFileSync("/proc/" + pid + "/environ", "latin1")));
+    const stat = fs.readFileSync("/proc/" + pid + "/stat", "utf8");
+    pid = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
+  } catch { proc = false; }
+}
+const files = fs.existsSync("tools") ? fs.readdirSync("tools").sort().map((name) => [name, fs.readFileSync("tools/" + name, "utf8")]) : null;
+fs.appendFileSync(${JSON.stringify(join(box.root, "python.jsonl"))}, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(),
+  own: carried(Object.entries(process.env).map(([key, value]) => key + "=" + value).join("\\0")), proc, ancestors, files }) + "\\n");
+`);
+    await chmod(join(box.bin, "python3"), 0o755);
+    return async () => {
+      try {
+        return (await readFile(join(box.root, "python.jsonl"), "utf8")).trim().split("\n").filter(Boolean).map(JSON.parse);
+      } catch (error) {
+        if (error.code === "ENOENT") return [];
+        throw error;
+      }
+    };
+  };
+  const runLedger = async (box, cwd) => {
+    const results = [];
+    for (const step of ledger) {
+      results.push(await runStep(box, step.run, { cwd, env: { ...stepEnv(step), HF_SOURCE_ROOT: join(box.root, "source") } }));
+      if (results.at(-1).code) break;
+    }
+    return results;
+  };
+
+  const confirmed = "c8a93d435ebd3e32f6041611102df59e09c84942", additive = "08cff299256b152828b69e261ad9d791dbc2376d";
+  for (const [receipts, revision] of [[{ "source-refresh.json": additive, "confirmed-work-refresh.json": confirmed }, confirmed],
+    [{ "source-refresh.json": additive }, additive]]) {
+    const box = await sandbox(t);
+    const pythonCalls = await python(box);
+    const results = await runLedger(box, await checkout(box, receipts));
+    for (const result of results) {
+      assert.equal(result.code, 0, result.stderr);
+      assert.ok(!(result.stdout + result.stderr).includes(TOKEN));
+    }
+    const [run, ...more] = await pythonCalls();
+    assert.equal(more.length, 0, "the fetched tests run once");
+    assert.deepEqual(run.own, [], "the fetched code gets no token or git auth in its own environment");
+    if (process.platform === "linux") assert.equal(run.proc, true, "the step shell's /proc environ was read");
+    if (run.proc) {
+      assert.ok(run.ancestors.length >= 1);
+      for (const carried of run.ancestors) assert.deepEqual(carried, [], "no process above the fetched code holds the token or git auth");
+    }
+    assert.equal(run.cwd, await realpath(join(box.root, LEDGER_DIRECTORY)));
+    assert.deepEqual(run.args, ["-B", "-m", "unittest", ...LEDGER_TESTS]);
+    assert.deepEqual(run.files, [...LEDGER_FILES].sort().map((name) => [name, `fixture ${revision}:tools/${name}\n`]));
+    const gits = (await box.calls()).filter((call) => call.command === "git");
+    assert.deepEqual(gits.map((call) => call.args), LEDGER_FILES.map((name) => ["-C", join(box.root, "source"), "show", `${revision}:tools/${name}`]));
+    for (const call of gits) {
+      assert.deepEqual([call.count, call.key, call.header], ["1", "http.https://huggingface.co/.extraheader", `Authorization: Basic ${BASIC}`]);
+      assert.equal(call.token, null);
+    }
+  }
+
+  // Without the receipts the guards are skipped, as before; a malformed revision fails before any git call.
+  for (const [receipts, code] of [[{}, 0], [{ "source-refresh.json": "not-a-revision" }, 1]]) {
+    const box = await sandbox(t);
+    const pythonCalls = await python(box);
+    const results = await runLedger(box, await checkout(box, receipts));
+    assert.equal(results.at(-1).code === 0 ? 0 : 1, code, results.at(-1).stderr);
+    assert.deepEqual(await box.calls(), []);
+    assert.deepEqual(await pythonCalls(), []);
+  }
+
+  assert.deepEqual(ledger.map((step) => step.name), [
+    "Fetch accepted source ledger guard tests",
+    "Check accepted source ledger path and symlink guards on Linux",
+  ]);
+  assert.ok(HF_STEPS.includes(ledger[0].name) && !HF_STEPS.includes(ledger[1].name));
+  assert.equal(job.steps.indexOf(ledger[1]), job.steps.indexOf(ledger[0]) + 1, "the check runs right after the fetch");
 });
 
 test("hf-access keeps only the Basic-auth git check and passes credentials outside argv", async (t) => {

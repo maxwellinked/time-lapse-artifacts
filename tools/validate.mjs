@@ -31,11 +31,13 @@ import {
   pageNoticeProblems,
   pendingMediaMessage,
   staticTextProblems,
+  unregisteredMediaProblems,
 } from "./validation-helpers.mjs";
 import { buildRealTimeProjection, buildRealTimePage, loadRealTimePresentation } from "./build-real-time-recordings.mjs";
 import {buildDrawingProcessPage, loadDrawingProcessInputs} from "./build-drawing-process.mjs";
 import { pageNotices } from "./page-notices.mjs";
 import { isCompletePreview } from "./preview-media.mjs";
+import { assertRegistryMatchesDefinitions } from "./build-projection-registry.mjs";
 import { loadRegistry, validateRegistry } from "./projection-registry.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -73,10 +75,30 @@ for (const path of requiredFiles) readFileSync(join(root, path));
 
 // V1, V2, V11: every projection keeps its own pin and file bindings, the frozen
 // historical roots equal the freeze base (only allowed additions are new), and
-// the browser constants in assets/source-notices.js equal the registry.
+// the browser constants in assets/source-notices.js equal the registry. The
+// committed registry is trusted only as an exact build from the DEFINITIONS in
+// tools/build-projection-registry.mjs: editing data/projections.json alone can
+// neither switch the freeze off for a path nor widen a projection's pins.
 const registry = loadRegistry(root);
 const registryResult = validateRegistry(root, registry);
+assertRegistryMatchesDefinitions(root);
 const freezeBase = registry.freeze.base;
+
+// V7 (unconditional): the freeze admits any new previews/tla-*.mp4,
+// assets/record-anchors/tla-*.webp and previews/provenance/*.txt, so each of
+// them must belong to a historical record or a generated current record, and
+// each provenance note must carry its preview run's name.
+const payload = JSON.parse(readFileSync(join(root, "data/records.json"), "utf8"));
+const previewStatus = JSON.parse(readFileSync(join(root, PREVIEW_STATUS_PATH), "utf8"));
+const anchorStatus = JSON.parse(readFileSync(join(root, ANCHOR_STATUS_PATH), "utf8"));
+const unregisteredMedia = unregisteredMediaProblems({
+  root,
+  historicalIds: (payload.records ?? []).map((record) => record.recordId),
+  previewStatus,
+  anchorStatus,
+});
+if (unregisteredMedia.length) throw new Error(unregisteredMedia.join("\n"));
+
 function freezeBaseText(path) {
   try {
     return execFileSync("git", ["show", `${freezeBase}:${path}`], {
@@ -96,7 +118,6 @@ const css = readFileSync(join(root, "assets/style.css"), "utf8");
 const app = readFileSync(join(root, "assets/app.js"), "utf8");
 const dataLoader = readFileSync(join(root, "assets/data-loader.js"), "utf8");
 const recordSequences = readFileSync(join(root, "assets/record-sequences.js"), "utf8");
-const payload = JSON.parse(readFileSync(join(root, "data/records.json"), "utf8"));
 validateRecordsPayload(payload);
 
 // V3: the current layer follows Hugging Face v2.1.1. This offline check verifies
@@ -146,8 +167,6 @@ deriveRecordingSequences(payload.records, insertions, payload.sourceRevision);
 // V5: the browser publishes one merged snapshot: every current record plus the
 // historical records absent from the current index. composeArchive throws when a
 // historical sequence group straddles the two layers (K10).
-const previewStatus = JSON.parse(readFileSync(join(root, PREVIEW_STATUS_PATH), "utf8"));
-const anchorStatus = JSON.parse(readFileSync(join(root, ANCHOR_STATUS_PATH), "utf8"));
 // V6 (structure): each current media-status file partitions the current records
 // into inherited, generated and pending, bound to the frozen manifests it inherits.
 validatePreviewStatus(previewStatus, {

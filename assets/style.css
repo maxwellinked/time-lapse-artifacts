@@ -683,7 +683,8 @@ button {
 .record-identity {
   align-items: center;
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   justify-content: space-between;
   min-width: 0;
 }
@@ -701,10 +702,12 @@ button {
 .record-part {
   border: 1px solid var(--rule-strong);
   color: var(--muted);
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.08em;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 3px 5px 2px;
 }
 
@@ -1087,7 +1090,7 @@ button {
   border-bottom: 1px solid var(--rule);
   display: grid;
   gap: 72px;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   padding-block: 46px 52px;
 }
 
@@ -1105,7 +1108,7 @@ button {
   border-bottom: 1px solid var(--rule);
   display: grid;
   gap: 20px;
-  grid-template-columns: 140px 1fr;
+  grid-template-columns: 140px minmax(0, 1fr);
   padding-block: 11px;
 }
 
@@ -1113,8 +1116,11 @@ button {
   margin: 0;
 }
 
+/* Work-link and record notes quote paths and 64-hex digests verbatim. */
 .metadata-list dd {
   font-size: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .source-details > p:not(.eyebrow) {
@@ -1239,7 +1245,7 @@ button {
 
   .dialog-information {
     gap: 48px;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .site-footer {
@@ -1339,7 +1345,7 @@ button {
   }
 
   .metadata-list div {
-    grid-template-columns: 116px 1fr;
+    grid-template-columns: 116px minmax(0, 1fr);
   }
 
   .footer-links {
@@ -1416,15 +1422,17 @@ button {
   margin-right: auto;
 }
 
+/* --muted keeps the 8px label above 4.5:1 on --paper in both themes. */
 .record-layer {
   border: 1px solid var(--rule);
-  color: var(--quiet);
+  color: var(--muted);
   flex: 0 0 auto;
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.08em;
   padding: 3px 5px 2px;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .dialog-layer-notice {
@@ -1442,6 +1450,7 @@ button {
   font-size: 11px;
   line-height: 1.6;
   margin: 0 0 16px;
+  overflow-wrap: anywhere;
   padding-left: 10px;
 }
 
@@ -1460,8 +1469,14 @@ button {
   z-index: 3;
 }
 
+/* Two close surface tones, so the stripes stay quiet in both themes; the year
+   label switches to --ink to stay legible on them. */
 .preview-shell.is-pending {
-  background: repeating-linear-gradient(135deg, var(--video) 0 14px, var(--surface) 14px 28px);
+  background: repeating-linear-gradient(135deg, var(--surface) 0 14px, var(--surface-raised) 14px 28px);
+}
+
+.preview-shell.is-pending .preview-fallback strong {
+  color: var(--ink);
 }
 
 /* Pending records have no anchor file. The anchors set display: block, so the

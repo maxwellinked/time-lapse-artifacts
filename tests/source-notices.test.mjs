@@ -6,12 +6,16 @@ import test from "node:test";
 const MODULE_URL = new URL("../assets/source-notices.js", import.meta.url);
 
 // Verbatim texts of SPEC sections 4.1-4.3, as amended by ADDENDUM A4
-// (no "The exact PNGs remain usable"; derived files "require approved Hugging Face access").
+// (no "The exact PNGs remain usable"; derived files "require approved Hugging Face access")
+// and by review fix FB: the current-index notice is scoped to current records,
+// the derived v2.0.0 commit is named, the 24 pending records are not called new
+// in v2.1.1 (Hugging Face ingested them at v1.0.0), native frames are named as
+// historical, and the source file is a "source recording", not a "full recording".
 const EXPECTED_NOTICE_TEXTS = {
-  "current-index": "Recording metadata follows Hugging Face release v2.1.1 (commit 2ec2ff325edffc171e942148c8123b00940f7a32).",
+  "current-index": "Current records follow Hugging Face release v2.1.1 (commit 2ec2ff325edffc171e942148c8123b00940f7a32). Records labelled Historical record keep their values pinned to c8a93d435ebd3e32f6041611102df59e09c84942.",
   "historical-views": "Photograph, real-time, sequence-insertion and drawing-process views are historical projections: those collections were removed from Hugging Face main at v2.0.0 on 2026-11-21 and keep their original pinned revisions here.",
   "historical-source": "Historical projection. This collection was removed from Hugging Face main at v2.0.0 on 2026-11-21 and is retained at tag v1.0.0 (commit b87799a128b4e33a87b15c5ddffc0cf3823f6014). Links and values here stay at their original pinned revisions, unchanged.",
-  "historical-derived": "Historical derived files. They were removed from the Hugging Face derived repository main at its v2.0.0 release (exact commit and date not recorded here) and are retained at commit 85f7583c79618794048faa58fb8259b589a50e39. Links here stay at their original pinned revisions, unchanged.",
+  "historical-derived": "Historical derived files. They were removed from the Hugging Face derived repository main at its v2.0.0 release (commit f0e8021e8586016ea2cbace7a3c265d07adb396e; release date not recorded here) and are retained at commit 85f7583c79618794048faa58fb8259b589a50e39. Links here stay at their original pinned revisions, unchanged.",
   "pinned-snapshot": "Pinned snapshot. Frames, values and links on this page stay at the revisions recorded here and are not updated to Hugging Face release v2.1.1.",
   "gated-access": "Original recordings, photographs and other source and derived files on Hugging Face require approved Hugging Face access. Their links open only after you sign in with an account whose access request has been approved.",
   "historical-photographs": "Historical photograph projection: removed from Hugging Face main at v2.0.0 on 2026-11-21 and retained at tag v1.0.0. Links keep their original pinned revisions.",
@@ -21,11 +25,12 @@ const EXPECTED_NOTICE_TEXTS = {
 const EXPECTED_UI_STRINGS = {
   // 4.2 notices, badges and labels
   historicalRecordNotice: "Historical record. This recording is not in the current Hugging Face index (v2.1.1). It was removed from Hugging Face main at v2.0.0 on 2026-11-21 and is retained at tag v1.0.0 (commit b87799a128b4e33a87b15c5ddffc0cf3823f6014). Its source link stays pinned to c8a93d435ebd3e32f6041611102df59e09c84942.",
-  currentRecordNotice: "Current record: Hugging Face release v2.1.1 (commit 2ec2ff325edffc171e942148c8123b00940f7a32). Photograph and real-time details shown with it come from historical projections pinned to earlier revisions.",
+  currentRecordNotice: "Current record: Hugging Face release v2.1.1 (commit 2ec2ff325edffc171e942148c8123b00940f7a32). Photograph, real-time and native-frame details shown with it come from historical projections pinned to earlier revisions.",
   pendingPreviewLabel: "Preview pending · source requires approved Hugging Face access",
-  pendingMediaNotice: "No public preview yet. This recording was added in Hugging Face v2.1.1 and its source file requires approved Hugging Face access; its public preview will be added by an access-approved build.",
-  dialogRoleDefault: "Motion preview · full recording requires approved Hugging Face access",
-  dialogRolePending: "No public preview yet · full recording requires approved Hugging Face access",
+  pendingMediaNotice: "No public preview yet. This recording was ingested on Hugging Face at v1.0.0 (commit b87799a128b4e33a87b15c5ddffc0cf3823f6014) and is in release v2.1.1, but it is not in the historical index of this site (c8a93d435ebd3e32f6041611102df59e09c84942) from which the earlier public previews were built. Its source file requires approved Hugging Face access; its public preview will be added by an access-approved build.",
+  dialogRoleDefault: "Motion preview · source recording requires approved Hugging Face access",
+  dialogRolePending: "No public preview yet · source recording requires approved Hugging Face access",
+  nativeInspectionLink: "Inspect 21 historical native frames (pinned derived pack) →",
   historicalBadge: "Historical record",
   featuredEyebrow: "Newest Standard recording with a public preview",
   ariaHistorical: ", historical record",
@@ -34,9 +39,9 @@ const EXPECTED_UI_STRINGS = {
   relatedNone: "No real-time relationship is listed for this record in the historical real-time projection.",
   referencePreviewError: "The preview could not load. The full-resolution photograph link below requires approved Hugging Face access.",
   photographError: "The photograph could not load. Its Hugging Face link requires approved Hugging Face access.",
-  // 4.2 full-recording errors
-  fullVideoAccessError: "The full recording could not load. Hugging Face source files require approved Hugging Face access: sign in with an approved account, then use the source link.",
-  fullVideoDecodeError: "This browser could not decode the full recording. Use the source link to download it.",
+  // 4.2 source-recording errors
+  fullVideoAccessError: "The source recording could not load. Hugging Face source files require approved Hugging Face access: sign in with an approved account, then use the source link.",
+  fullVideoDecodeError: "This browser could not decode the source recording. Use the source link to download it.",
   // 4.2 dialog metadata row values
   indexLayerCurrent: "Current · Hugging Face v2.1.1",
   indexLayerHistorical: "Historical · removed from Hugging Face main at v2.0.0",
@@ -165,10 +170,10 @@ test("escapeHtml escapes the five HTML-special characters", async () => {
   assert.equal(m.escapeHtml(42), "42");
 });
 
-test("renderNoticeBlock emits the exact section 4.4 format", async () => {
+test("renderNoticeBlock emits the exact section 4.4 format, with an inline wrap rule for pages without the site stylesheet", async () => {
   const m = await load();
   const expected =
-    "\n<section class=\"source-notices\" data-notice-block=\"v1\" aria-label=\"Source status\">" +
+    "\n<section class=\"source-notices\" data-notice-block=\"v1\" aria-label=\"Source status\" style=\"overflow-wrap:anywhere\">" +
     "\n<p class=\"source-notice\" data-notice=\"historical-source\">Historical projection. This collection was removed from Hugging Face main at v2.0.0 on 2026-11-21 and is retained at tag v1.0.0 (commit b87799a128b4e33a87b15c5ddffc0cf3823f6014). Links and values here stay at their original pinned revisions, unchanged.</p>" +
     "\n<p class=\"source-notice\" data-notice=\"gated-access\">Original recordings, photographs and other source and derived files on Hugging Face require approved Hugging Face access. Their links open only after you sign in with an account whose access request has been approved.</p>" +
     "\n</section>";
@@ -260,14 +265,14 @@ test("CURRENT_SOURCE, HISTORICAL_LAYER_REVISION and SOURCE_EVENTS hold the secti
     },
     "derived-v2.0.0": {
       tag: "v2.0.0",
-      revision: null,
-      revisionPrefix: "f0e8021e",
+      // Published in full by ADDITIONAL_PERMISSIONS.md section 3(a) at v2.1.1 (croissant-bound).
+      revision: "f0e8021e8586016ea2cbace7a3c265d07adb396e",
       date: null,
       retainedRevision: "85f7583c79618794048faa58fb8259b589a50e39",
     },
   });
   assert.deepEqual(Object.keys(m.SOURCE_EVENTS["source-v2.0.0"]), ["tag", "revision", "date", "retainedTag", "retainedRevision"]);
-  assert.deepEqual(Object.keys(m.SOURCE_EVENTS["derived-v2.0.0"]), ["tag", "revision", "revisionPrefix", "date", "retainedRevision"]);
+  assert.deepEqual(Object.keys(m.SOURCE_EVENTS["derived-v2.0.0"]), ["tag", "revision", "date", "retainedRevision"]);
 });
 
 test("notice texts agree with the pinned constants they quote", async () => {
@@ -280,4 +285,31 @@ test("notice texts agree with the pinned constants they quote", async () => {
   assert.ok(m.NOTICE_TEXTS["historical-derived"].includes(`retained at commit ${derived.retainedRevision}`));
   assert.ok(m.UI_TEXTS.historicalRecordNotice.includes(`stays pinned to ${m.HISTORICAL_LAYER_REVISION}`));
   assert.ok(m.UI_TEXTS.currentRecordNotice.includes(`(commit ${m.CURRENT_SOURCE.revision})`));
+  // Review fix FB: the derived v2.0.0 commit is published in full, so the notice names it.
+  assert.ok(m.NOTICE_TEXTS["historical-derived"].includes(`v2.0.0 release (commit ${derived.revision};`));
+  assert.ok(!m.NOTICE_TEXTS["historical-derived"].includes("exact commit"));
+  // The index notice covers current records only; the badge-labelled records keep the historical pin.
+  assert.ok(m.NOTICE_TEXTS["current-index"].startsWith(`Current records follow Hugging Face release ${m.CURRENT_SOURCE.tag}`));
+  assert.ok(m.NOTICE_TEXTS["current-index"].includes(`labelled ${m.UI_TEXTS.historicalBadge} keep their values pinned to ${m.HISTORICAL_LAYER_REVISION}`));
+  // Pending records were ingested at v1.0.0 and are new only relative to the historical index of this site.
+  assert.ok(m.UI_TEXTS.pendingMediaNotice.includes(`ingested on Hugging Face at ${source.retainedTag} (commit ${source.retainedRevision})`));
+  assert.ok(m.UI_TEXTS.pendingMediaNotice.includes(`is in release ${m.CURRENT_SOURCE.tag}`));
+  assert.ok(m.UI_TEXTS.pendingMediaNotice.includes(`historical index of this site (${m.HISTORICAL_LAYER_REVISION})`));
+  assert.ok(m.UI_TEXTS.pendingMediaNotice.includes("Its source file requires approved Hugging Face access"));
+  assert.ok(m.UI_TEXTS.currentRecordNotice.includes("native-frame details"));
+});
+
+test("no text says a recording was added in, or is new at, Hugging Face v2.1.1", async () => {
+  const m = await load();
+  for (const text of allTexts(m)) {
+    assert.doesNotMatch(text, /\b(added|new|introduced|ingested)\b[^.]*\bv2\.1\.1\b/i, text);
+  }
+});
+
+test("no text calls the Hugging Face source file a full recording: it may be a shortened derivative", async () => {
+  const m = await load();
+  for (const text of allTexts(m)) assert.doesNotMatch(text, /full recording|full-duration/i, text);
+  for (const key of ["dialogRoleDefault", "dialogRolePending", "fullVideoAccessError", "fullVideoDecodeError"]) {
+    assert.match(m.UI_TEXTS[key], /source recording/, key);
+  }
 });
