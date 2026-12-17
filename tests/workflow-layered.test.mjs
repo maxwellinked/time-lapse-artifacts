@@ -33,6 +33,8 @@ const HF_STEPS = [
   "Fetch immutable Hugging Face metadata and pointer objects",
   "Fetch accepted recording projection revisions when present",
   "Fetch accepted photograph selection source",
+  // Only git runs here: one request for every blob the later steps read.
+  "Prefetch the blobs of every named Hugging Face revision in one request",
   "Verify the current index against the hash-bound v2.1.1 release",
   "Check photograph projection and exact retained image identities",
   "Check published work-photograph access against source metadata",
@@ -345,6 +347,67 @@ test("no step that holds HF_TOKEN runs code fetched from Hugging Face", async ()
     }
   }
   assert.ok(checked >= HF_STEPS.length + 3, "every token-bearing step was checked");
+});
+
+// A blob-less partial clone fetches each blob it lacks with its own request when it is
+// read. The replays read hundreds, which hit the Hugging Face request quota (HTTP 429).
+test("one request prefetches every missing blob of the Hugging Face commits this repository names", async (t) => {
+  const { siteJobs } = await workflows();
+  const job = siteJobs.get("pinned-reproduction");
+  const names = job.steps.map((step) => step.name);
+  const prefetch = stepNamed(job, HF_STEPS[3]);
+  assert.ok(names.indexOf(HF_STEPS[3]) > names.indexOf(HF_STEPS[2]), "it runs after every fetch of commits and trees");
+  for (const reader of HF_STEPS.slice(4)) {
+    assert.ok(names.indexOf(HF_STEPS[3]) < names.indexOf(reader), `it runs before ${reader}`);
+  }
+  assert.equal(prefetch.run.split("\n").filter((line) => /\bgit\b[^\n]*\sfetch\s/.test(line)).length, 1, "one fetch");
+
+  const box = await sandbox(t);
+  const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
+  const git = async (cwd, ...args) => (await exec("git", args, { cwd, env: gitEnv })).stdout.trim();
+  const hub = join(box.root, "hub"), clone = join(box.root, "clone"), site = join(box.root, "site");
+  await mkdir(hub);
+  await git(hub, "init", "-q");
+  await git(hub, "config", "uploadpack.allowFilter", "true");
+  await git(hub, "config", "uploadpack.allowAnySHA1InWant", "true");
+  const commits = [];
+  for (const n of [1, 2, 3]) {
+    await writeFile(join(hub, "metadata.csv"), `v${n}\n`);
+    await writeFile(join(hub, "SCHEMA.md"), `s${n}\n`);
+    await git(hub, "add", ".");
+    await git(hub, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", `c${n}`);
+    commits.push(await git(hub, "rev-parse", "HEAD"));
+  }
+  await git(box.root, "init", "-q", clone);
+  await git(clone, "remote", "add", "origin", `file://${hub}`);
+  await git(clone, "fetch", "-q", "--filter=blob:none", "--no-tags", "origin", commits[2]);
+  // The browser repository names the first and last commits and one the hub does not have.
+  await git(box.root, "init", "-q", site);
+  await writeFile(join(site, "receipt.json"),
+    `${JSON.stringify({ base: commits[0], source: commits[2], other: "0123456789abcdef0123456789abcdef01234567" })}\n`);
+  await git(site, "add", "receipt.json");
+
+  const env = { HF_TOKEN: TOKEN, HF_SOURCE_ROOT: clone, PATH: process.env.PATH };
+  const first = await runStep(box, prefetch.run, { cwd: site, env });
+  assert.equal(first.code, 0, first.stderr);
+  assert.ok(first.stdout.startsWith(`::add-mask::${BASIC}\n`));
+  assert.match(first.stdout, /^Prefetching 4 blobs of 2 named Hugging Face commits$/m);
+  assert.ok(!(first.stdout + first.stderr).includes(TOKEN));
+
+  // With the remote gone, every blob of a named commit still reads: nothing is left to fetch lazily.
+  await git(clone, "remote", "set-url", "origin", `file://${join(box.root, "gone")}`);
+  for (const [index, commit] of [[1, commits[0]], [3, commits[2]]]) {
+    assert.equal(await git(clone, "show", `${commit}:metadata.csv`), `v${index}`);
+    assert.equal(await git(clone, "show", `${commit}:SCHEMA.md`), `s${index}`);
+  }
+  // A commit the repository does not name keeps its blobs on the remote.
+  const unnamed = await git(clone, "rev-list", "--objects", "--no-walk", "--missing=print", commits[1]);
+  assert.equal(unnamed.split("\n").filter((line) => line.startsWith("?")).length, 2);
+
+  // A second run has nothing to fetch and makes no request (the remote is gone).
+  const second = await runStep(box, prefetch.run, { cwd: site, env });
+  assert.equal(second.code, 0, second.stderr);
+  assert.match(second.stdout, /^Prefetching 0 blobs of 2 named Hugging Face commits$/m);
 });
 
 test("the accepted source ledger guards fetch with the token and run the fetched code in a step without it", async (t) => {

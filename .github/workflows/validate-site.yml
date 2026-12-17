@@ -117,6 +117,33 @@ jobs:
           test "${#revision}" -eq 40
           case "$revision" in *[!a-f0-9]*) exit 1 ;; esac
           git -c protocol.version=0 -C "$HF_SOURCE_ROOT" fetch --filter=blob:none --no-tags origin "$revision"
+      # The fetches above bring commits and trees only. Each blob the later steps
+      # read would then cost its own request, and those hundreds of requests hit
+      # the Hugging Face quota (HTTP 429). One request here fetches the missing
+      # blobs of every Hugging Face commit that this repository names. Only git runs.
+      - name: Prefetch the blobs of every named Hugging Face revision in one request
+        if: steps.access.outputs.available == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          basic="$(printf 'hf:%s' "$HF_TOKEN" | base64 -w0)"
+          echo "::add-mask::$basic"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
+          unset HF_TOKEN basic
+          set -o pipefail
+          prefetch="$RUNNER_TEMP/hf-prefetch"; mkdir -p "$prefetch"
+          git grep -hIoE '\b[0-9a-f]{40}\b' | sort -u > "$prefetch/named"
+          git -C "$HF_SOURCE_ROOT" cat-file --batch-all-objects --batch-check='%(objecttype) %(objectname)' \
+            | sed -n 's/^commit //p' | sort -u > "$prefetch/present"
+          comm -12 "$prefetch/present" "$prefetch/named" > "$prefetch/commits"
+          test -s "$prefetch/commits"
+          git -C "$HF_SOURCE_ROOT" rev-list --objects --no-walk --missing=print --stdin < "$prefetch/commits" \
+            | sed -n 's/^?//p' | sort -u > "$prefetch/missing"
+          echo "Prefetching $(wc -l < "$prefetch/missing") blobs of $(wc -l < "$prefetch/commits") named Hugging Face commits"
+          if test -s "$prefetch/missing"; then
+            git -c fetch.negotiationAlgorithm=noop -C "$HF_SOURCE_ROOT" fetch --no-tags --no-write-fetch-head \
+              --recurse-submodules=no --filter=blob:none --stdin origin < "$prefetch/missing"
+          fi
       - name: Verify the current index against the hash-bound v2.1.1 release
         if: steps.access.outputs.available == 'true'
         env:
