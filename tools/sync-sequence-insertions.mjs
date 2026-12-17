@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseCsv } from "./parse-csv.mjs";
 import { validateSequenceInsertions } from "../assets/sequence-insertions.js";
+import { assertWritableOutput } from "./record-index.mjs";
 const REGISTRY_PATH = "Standard_Time_Lapses/Provenance/Sequence_Insertions/registry.json";
 const BASE_URL = "https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/resolve/";
 const HEX40 = /^[a-f0-9]{40}$/;
@@ -83,6 +84,9 @@ export async function buildSequenceInsertions(payload, { readSource = fetchSourc
 }
 function option(name) { const index=process.argv.indexOf(name);return index<0?null:process.argv[index+1]; }
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+  const output=option("--output") ?? fileURLToPath(new URL("../data/sequence-insertions.json",import.meta.url));
+  // The default output is frozen with the historical layer; refuse before any source read.
+  if(!process.argv.includes("--check")) assertWritableOutput(output);
   const recordsPath=option("--records") ?? fileURLToPath(new URL("../data/records.json",import.meta.url));
   const payload=JSON.parse(readFileSync(recordsPath));
   const sourceRoot=option("--source-root");
@@ -93,7 +97,6 @@ if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url))
     return exists.trim()?execFileSync(git,["show",`${revision}:${path}`],{cwd:sourceRoot,maxBuffer:32*1024*1024}):null;
   }:fetchSource;
   const projection=await buildSequenceInsertions(payload,{readSource});
-  const output=option("--output") ?? fileURLToPath(new URL("../data/sequence-insertions.json",import.meta.url));
   if(projection) {
     const bytes=JSON.stringify(projection,null,2)+"\n";
     if(process.argv.includes("--check")) require(readFileSync(output,"utf8")===bytes,"stale derived projection");

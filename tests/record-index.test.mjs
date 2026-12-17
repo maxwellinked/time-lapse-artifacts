@@ -230,3 +230,20 @@ test("sync-records refuses a frozen sequence output before any network request",
   assert.equal(existsSync(output), false);
   assert.equal(sha256(join(root, "data", "sequence-insertions.json")), before);
 });
+
+test("sync-sequence-insertions refuses the frozen sequence projection before any source read", () => {
+  const syncSequences = fileURLToPath(new URL("../tools/sync-sequence-insertions.mjs", import.meta.url));
+  const target = join(root, "data", "sequence-insertions.json");
+  const before = sha256(target);
+  for (const args of [[], ["--output", target]]) {
+    const result = spawnSync(process.execPath, ["--import", blockFetch, syncSequences, ...args], {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 5000,
+    });
+    assert.notEqual(result.status, 0, args.join(" "));
+    assert.ok(result.stderr.includes(FROZEN_MESSAGE), result.stderr);
+    assert.ok(!result.stderr.includes(NETWORK_BLOCKED), `a network request was attempted:\n${result.stderr}`);
+  }
+  assert.equal(sha256(target), before);
+});

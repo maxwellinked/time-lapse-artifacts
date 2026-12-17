@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const MODULE_URL = new URL("../assets/source-notices.js", import.meta.url);
@@ -12,7 +13,7 @@ const EXPECTED_NOTICE_TEXTS = {
   "historical-source": "Historical projection. This collection was removed from Hugging Face main at v2.0.0 on 2026-11-21 and is retained at tag v1.0.0 (commit b87799a128b4e33a87b15c5ddffc0cf3823f6014). Links and values here stay at their original pinned revisions, unchanged.",
   "historical-derived": "Historical derived files. They were removed from the Hugging Face derived repository main at its v2.0.0 release (exact commit and date not recorded here) and are retained at commit 85f7583c79618794048faa58fb8259b589a50e39. Links here stay at their original pinned revisions, unchanged.",
   "pinned-snapshot": "Pinned snapshot. Frames, values and links on this page stay at the revisions recorded here and are not updated to Hugging Face release v2.1.1.",
-  "gated-access": "Original recordings, photographs and other source files on Hugging Face require approved Hugging Face access. Their links open only after you sign in with an account whose access request has been approved.",
+  "gated-access": "Original recordings, photographs and other source and derived files on Hugging Face require approved Hugging Face access. Their links open only after you sign in with an account whose access request has been approved.",
   "historical-photographs": "Historical photograph projection: removed from Hugging Face main at v2.0.0 on 2026-11-21 and retained at tag v1.0.0. Links keep their original pinned revisions.",
   "historical-real-time": "Historical real-time projection: removed from Hugging Face main at v2.0.0 on 2026-11-21 and retained at tag v1.0.0. Links keep their original pinned revisions.",
 };
@@ -44,7 +45,7 @@ const EXPECTED_UI_STRINGS = {
   rtSourceNetwork: "The original source could not be loaded over the network. Hugging Face source files require approved Hugging Face access.",
   rtSourceDecode: "This browser could not decode the source codec.",
   rtSourceUnsupported: "The original source could not be opened. It requires approved Hugging Face access, or this browser does not support its format or codec.",
-  rtSourceUnknown: "The original source could not be opened. It may require approved Hugging Face access.",
+  rtSourceUnknown: "The original source could not be opened. Hugging Face source files require approved Hugging Face access.",
   inspectionSourceDecode: "This browser could not decode the source. Use the pinned original-source link with a compatible player; it requires approved Hugging Face access. No proxy was substituted.",
   inspectionSourceAccess: "The pinned original source could not load. Hugging Face source files require approved Hugging Face access: sign in with an approved account and retry. No proxy was substituted.",
   inspectionSampleError: "The exact sample could not load; its Hugging Face file requires approved Hugging Face access. No previous or substitute image is displayed.",
@@ -133,6 +134,8 @@ test("recordCount formats current and historical counts", async () => {
   const m = await load();
   assert.equal(m.UI_TEXTS.recordCount(1388, 55), "1,388 current · 55 historical");
   assert.equal(m.UI_TEXTS.recordCount(0, 0), "0 current · 0 historical");
+  assert.equal(m.UI_TEXTS.recordCount(1443, 1000), "1,443 current · 1,000 historical");
+  assert.doesNotMatch(readFileSync(new URL("../assets/source-notices.js", import.meta.url), "utf8"), /toLocaleString/);
 });
 
 test("no text contains HTML-special characters or the abbreviated CC BY 4.0 license", async () => {
@@ -167,7 +170,7 @@ test("renderNoticeBlock emits the exact section 4.4 format", async () => {
   const expected =
     "\n<section class=\"source-notices\" data-notice-block=\"v1\" aria-label=\"Source status\">" +
     "\n<p class=\"source-notice\" data-notice=\"historical-source\">Historical projection. This collection was removed from Hugging Face main at v2.0.0 on 2026-11-21 and is retained at tag v1.0.0 (commit b87799a128b4e33a87b15c5ddffc0cf3823f6014). Links and values here stay at their original pinned revisions, unchanged.</p>" +
-    "\n<p class=\"source-notice\" data-notice=\"gated-access\">Original recordings, photographs and other source files on Hugging Face require approved Hugging Face access. Their links open only after you sign in with an account whose access request has been approved.</p>" +
+    "\n<p class=\"source-notice\" data-notice=\"gated-access\">Original recordings, photographs and other source and derived files on Hugging Face require approved Hugging Face access. Their links open only after you sign in with an account whose access request has been approved.</p>" +
     "\n</section>";
   assert.equal(m.renderNoticeBlock(["historical-source", "gated-access"]), expected);
 });

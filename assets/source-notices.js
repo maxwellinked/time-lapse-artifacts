@@ -14,6 +14,9 @@ function deepFreeze(value) {
   return value;
 }
 
+// Fixed locale so counts render the same in every browser and in Node.
+const COUNT_FORMAT = new Intl.NumberFormat("en-US");
+
 export const CURRENT_SOURCE = deepFreeze({
   tag: "v2.1.1",
   revision: "2ec2ff325edffc171e942148c8123b00940f7a32",
@@ -46,7 +49,7 @@ export const NOTICE_TEXTS = deepFreeze({
   "historical-source": "Historical projection. This collection was removed from Hugging Face main at v2.0.0 on 2026-11-21 and is retained at tag v1.0.0 (commit b87799a128b4e33a87b15c5ddffc0cf3823f6014). Links and values here stay at their original pinned revisions, unchanged.",
   "historical-derived": "Historical derived files. They were removed from the Hugging Face derived repository main at its v2.0.0 release (exact commit and date not recorded here) and are retained at commit 85f7583c79618794048faa58fb8259b589a50e39. Links here stay at their original pinned revisions, unchanged.",
   "pinned-snapshot": "Pinned snapshot. Frames, values and links on this page stay at the revisions recorded here and are not updated to Hugging Face release v2.1.1.",
-  "gated-access": "Original recordings, photographs and other source files on Hugging Face require approved Hugging Face access. Their links open only after you sign in with an account whose access request has been approved.",
+  "gated-access": "Original recordings, photographs and other source and derived files on Hugging Face require approved Hugging Face access. Their links open only after you sign in with an account whose access request has been approved.",
   "historical-photographs": "Historical photograph projection: removed from Hugging Face main at v2.0.0 on 2026-11-21 and retained at tag v1.0.0. Links keep their original pinned revisions.",
   "historical-real-time": "Historical real-time projection: removed from Hugging Face main at v2.0.0 on 2026-11-21 and retained at tag v1.0.0. Links keep their original pinned revisions.",
 });
@@ -61,7 +64,7 @@ export const UI_TEXTS = deepFreeze({
   dialogRolePending: "No public preview yet · full recording requires approved Hugging Face access",
   historicalBadge: "Historical record",
   featuredEyebrow: "Newest Standard recording with a public preview",
-  recordCount: (current, historical) => `${current.toLocaleString()} current · ${historical.toLocaleString()} historical`,
+  recordCount: (current, historical) => `${COUNT_FORMAT.format(current)} current · ${COUNT_FORMAT.format(historical)} historical`,
   ariaHistorical: ", historical record",
   ariaPending: ", preview pending",
 
@@ -81,7 +84,7 @@ export const UI_TEXTS = deepFreeze({
   rtSourceNetwork: "The original source could not be loaded over the network. Hugging Face source files require approved Hugging Face access.",
   rtSourceDecode: "This browser could not decode the source codec.",
   rtSourceUnsupported: "The original source could not be opened. It requires approved Hugging Face access, or this browser does not support its format or codec.",
-  rtSourceUnknown: "The original source could not be opened. It may require approved Hugging Face access.",
+  rtSourceUnknown: "The original source could not be opened. Hugging Face source files require approved Hugging Face access.",
 
   // Inlined verbatim by inspection/app.js and inspection/native-app.js.
   inspectionSourceDecode: "This browser could not decode the source. Use the pinned original-source link with a compatible player; it requires approved Hugging Face access. No proxy was substituted.",

@@ -976,6 +976,15 @@
           "urlRevisions": [
             "c3c45bc69b3ecd3f4c2e690710a5a06d55b851b3"
           ]
+        },
+        {
+          "path": "inspection/recorded_checks_data.js",
+          "sha256": "c063e6936fd1e7f7da0d6c4d68621c896f5198d756a34fb28b80af5f2ed4a209",
+          "bytes": 56342,
+          "pointers": [],
+          "urlRevisions": [
+            "c3c45bc69b3ecd3f4c2e690710a5a06d55b851b3"
+          ]
         }
       ]
     }

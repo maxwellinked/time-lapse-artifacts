@@ -346,6 +346,7 @@ export const DEFINITIONS = deepFreeze({
         file("inspection/manifest.json", [pin("/source_revision", "c3c45bc"), pin("/asset_revision", "29b90be")]),
         file("inspection/data.js"),
         file("inspection/recorded_checks.json", [pin("/source_revision", "c3c45bc")]),
+        file("inspection/recorded_checks_data.js"),
       ],
     },
   ],
