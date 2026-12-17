@@ -1,6 +1,6 @@
 # active-memory handoff: Time-Lapse Artifacts — sync GitHub with Hugging Face v2.1.1
 
-**Handoff #1** · 2026-12-17 · Lineage: #1 (2026-12-17): synced the GitHub browser to HF v2.1.1 (current + frozen historical layers), user merged PR #83, fixed CI (HF 429) and tests broken by the previews PR #84; final CI green on branch commit 23daa76.
+**Handoff #1** · 2026-12-17 · Lineage: #1 (2026-12-17): synced the GitHub browser to HF v2.1.1 (current + frozen historical layers), user merged PR #83, fixed CI (HF 429) and tests broken by the previews PR #84; final CI green on branch commit 23daa76; this handoff committed to the branch (ee0a962, then updated).
 
 ## 0. Instructions for Claude (read first)
 
@@ -57,6 +57,7 @@ You are continuing work from a previous chat. That chat is gone; this file is th
     - End commit messages with the attribution lines the session's system reminder gives.
     - Never commit `tools/__pycache__/`.
     - Treat the user's email as private.
+12. Environment stop hook (standing instruction): "There are untracked files in the repository. Please commit and push these changes to the remote branch." It also says: "If your last message asked the user a question, ask it again in full at the end of your reply." So never leave new files untracked: commit and push them to `claude/eloquent-gates-hujao6`, and delete `tools/__pycache__/` instead of committing it.
 
 ## 5. Corrections log
 | # | Claude did | The user wanted |
@@ -144,12 +145,14 @@ You are continuing work from a previous chat. That chat is gone; this file is th
   - Author github-actions[bot]; branch `automation/recording-previews-49994205908-1`; head `f26f2b0`; open, not merged.
   - 51 files (+377/−78): 24 `previews/tla-*.mp4`, 24 `assets/record-anchors/tla-*.webp`, `previews/provenance/49994205908-1.txt`, 2 `current-manifest.json` files modified.
   - Branch + #84 merged locally: validators pass and 580/580 tests pass.
-- Branch `claude/eloquent-gates-hujao6` = `23daa76c1f82decc9585eda2433fae782a04bac8` (local = remote), 5 commits ahead of main:
+- Branch `claude/eloquent-gates-hujao6`: last code commit `23daa76c1f82decc9585eda2433fae782a04bac8` (final CI green). Then come `ee0a962a3c6d716e5573b8b508d7d7a4d8b2305f`, which added this handoff, and one more commit that updated it; run `git log -1` for the current head. Ahead of `main`:
   - `7156c7c` review fixes
   - `19f1a52` first prefetch, which failed
   - `2e320f9` working fetch fix
   - `825b3b9` pending-test fix
   - `23daa76` sync-record docs
+  - `ee0a962` this handoff, plus its update
+- No CI run on the handoff commits. They add only this markdown file; locally 580/580 tests and both validator runs passed with it.
 - `generate-previews.yml` runs on push to `main` when any of these paths change: `.github/workflows/generate-previews.yml`, `data/records.json`, `data/current/records.json`, `data/projections.json`, `tools/generate-previews.mjs`, `tools/preview-media.mjs`, `tools/current-media.mjs`, `tools/hf-download.mjs`, `tools/generate-record-anchors.mjs`, `tools/publish-previews.sh`, `tools/validate.mjs`. The branch changes `data/current/records.json`, `data/projections.json`, `tools/validate.mjs` and `tools/hf-download.mjs`, so merging it re-runs previews unless #84's previews are already in.
 
 **HF-side defects** (report only; full list in `docs/hf-v2.1.1-sync.md` § "Hugging Face follow-ups")
@@ -201,8 +204,9 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | 24 new previews + anchors | Generated, unmerged | PR #84, head `f26f2b0` | Its CI fails until `main` has branch fixes |
 | Pull request for the branch | Not opened | — | Only if the user explicitly asks |
 | HF-side defects | Reported only | section 8 | User must fix on HF |
+| This handoff file | Committed and pushed | branch, repo root `handoff-time-lapse-artifacts.md` (added in `ee0a962`) | Reaches `main` when the branch is merged; delete it before or after the merge if it should not stay |
 
-Verification commands (all pass on 23daa76): `node --test` (580/580) · `node tools/validate.mjs` and `REQUIRE_PREVIEWS=1 node tools/validate.mjs` (exit 0) · `node tools/build-current-index.mjs --check` · `node tools/build-projection-registry.mjs --check` · `node tools/apply-static-notices.mjs --check`. Dispatch CI: `gh api -X POST repos/maxwellinked/time-lapse-artifacts/actions/workflows/validate-site.yml/dispatches -f ref=claude/eloquent-gates-hujao6`.
+Verification commands (all pass on 23daa76 and on the handoff commits): `node --test` (580/580) · `node tools/validate.mjs` and `REQUIRE_PREVIEWS=1 node tools/validate.mjs` (exit 0) · `node tools/build-current-index.mjs --check` · `node tools/build-projection-registry.mjs --check` · `node tools/apply-static-notices.mjs --check`. Dispatch CI: `gh api -X POST repos/maxwellinked/time-lapse-artifacts/actions/workflows/validate-site.yml/dispatches -f ref=claude/eloquent-gates-hujao6`.
 
 ## 11. Next steps
 1. **Next action:** get the user's answer on merge order (section 12, question 1), then carry out only that.
@@ -219,8 +223,8 @@ Verification commands (all pass on 23daa76): `node --test` (580/580) · `node to
 - **Who opens the PR:** Claude may open it only if the user explicitly asks.
 
 ## 13. Re-attach checklist
-- [ ] `handoff-time-lapse-artifacts.md` (this file): the new chat's only context. It is untracked in the repo root of the cloud container, so download it before the container is reclaimed.
+- [ ] `handoff-time-lapse-artifacts.md` (this file): the new chat's only context. It is also committed in the repo root on branch `claude/eloquent-gates-hujao6`, so a new cloud session on that branch can read it there.
 - Nothing else: everything else is in the GitHub repo (branch `claude/eloquent-gates-hujao6` and `docs/hf-v2.1.1-sync.md`). The old chat's design notes lived in a temporary scratchpad and will be lost; the sync record replaces them.
 
 ---
-<sub>Audit: 13/13 sections · 11 rules · 6 corrections · 60 data points · secrets removed: none found · generated by active-memory</sub>
+<sub>Audit: 13/13 sections · 12 rules · 6 corrections · 62 data points · secrets removed: none found · generated by active-memory</sub>
