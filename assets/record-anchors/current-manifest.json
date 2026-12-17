@@ -1384,31 +1384,247 @@
     "tla-ffc8e45692100bf3",
     "tla-ffff4ff7440b3ca6"
   ],
-  "generated": {},
-  "pending": [
-    "tla-00bca219c18e62c2",
-    "tla-1f1dc8588c5d59c4",
-    "tla-25b1c27d3a34ef9d",
-    "tla-38add102fe7b297f",
-    "tla-3d660c4e90d4c84a",
-    "tla-51983192c92eb86e",
-    "tla-79c3a912219503b8",
-    "tla-81a1422189054b34",
-    "tla-838f9f2ae9133f81",
-    "tla-89d2fd85324c1e63",
-    "tla-8ce21e842946a06c",
-    "tla-99315a82f5776fb1",
-    "tla-a19bcb64a615db77",
-    "tla-a1ed7a59a2fbe966",
-    "tla-b595fa1a1bb1978e",
-    "tla-c15632520da3983e",
-    "tla-c9322467d8d924bc",
-    "tla-cb240d213f09bf8d",
-    "tla-d680c1ad0673096e",
-    "tla-e0fc6cfc158ab857",
-    "tla-e2fc0acc065d4d79",
-    "tla-ef30e2282b521959",
-    "tla-f673a8576fbb72e7",
-    "tla-f6e22f0d8923c0c9"
-  ]
+  "generated": {
+    "tla-00bca219c18e62c2": {
+      "sourcePath": "previews/tla-00bca219c18e62c2.mp4",
+      "sourceIntegrityReference": "fe1c32f6288ac6d12f1e73835d0c9d3527f789a8194501387cf88beb44d674f9",
+      "sourceSha256": "2a99c93c77d1e7b7d0bd7e0bdacebebc53e989402240f772aa066fe906b28f7a",
+      "sha256": "1636aa31136452a28a4bb504a1056c4899f28e5c900715030b95d0e75fa60cf9",
+      "sizeBytes": 226,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-1f1dc8588c5d59c4": {
+      "sourcePath": "previews/tla-1f1dc8588c5d59c4.mp4",
+      "sourceIntegrityReference": "077a6a1252489d664cb461fa507e5ca4c1a7a598284cd496916980e75ba3c398",
+      "sourceSha256": "0016d6259dbbbe15412624590ae71ed7dded34cc1abecd28d1207084f5101e51",
+      "sha256": "91bf42cdc29cd3e980e38f5171bae4bbd71b83a405de7b95d53e7b7088cc2a70",
+      "sizeBytes": 154,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-25b1c27d3a34ef9d": {
+      "sourcePath": "previews/tla-25b1c27d3a34ef9d.mp4",
+      "sourceIntegrityReference": "a30951693d20a5631d6ded717683d452c14a4b9394afe6f5d174614609cf69a0",
+      "sourceSha256": "5abccf6f00e8951f605c982717fd10e14fdb753810fd45dc2355cb825ccfe5d3",
+      "sha256": "d59003315aeec7d0cf9fb93f70b3ebb7f0f1f2b1cb35cef03adc659c998dd5dd",
+      "sizeBytes": 314,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-38add102fe7b297f": {
+      "sourcePath": "previews/tla-38add102fe7b297f.mp4",
+      "sourceIntegrityReference": "5bdf55864b3a2bf41bdd0dbbd52bf858dbff4ac153b35afed8d7cb7e4c0ec8ec",
+      "sourceSha256": "e4690b5f8365155e3850a2f712e90e22799634b957f5f04df21d30700eb814bd",
+      "sha256": "e07084b3f3626adc058f5192247e1f1b1e1798c32ea132a1946fad4574efa394",
+      "sizeBytes": 316,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-3d660c4e90d4c84a": {
+      "sourcePath": "previews/tla-3d660c4e90d4c84a.mp4",
+      "sourceIntegrityReference": "7390903832277ef4b1c99936716e566101915d991400a3173287ab51b5b7db6f",
+      "sourceSha256": "252f845d7e8d7ae8315ebb821bca27cbec7622a66edd84308822ce200b64b077",
+      "sha256": "e7116c9d1939b4169e355a78d776d9d89c48defdf1801b37eb4584287674b8f8",
+      "sizeBytes": 234,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-51983192c92eb86e": {
+      "sourcePath": "previews/tla-51983192c92eb86e.mp4",
+      "sourceIntegrityReference": "7e0c2067a70d801074cedc1535e04800d17ec89084305e00453127214e8355e8",
+      "sourceSha256": "4c2bb3e5b347e9607c6c2df9a6e34a9dd95c2074ada33fc4d0257638b9702b58",
+      "sha256": "85297e299fe3db6e461162e2e76271c4bcb439d1a844a3a9ac8010638ebb8ea8",
+      "sizeBytes": 248,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-79c3a912219503b8": {
+      "sourcePath": "previews/tla-79c3a912219503b8.mp4",
+      "sourceIntegrityReference": "2c8d75631b23e05d2ac87ad15e79c57b345825bf533895e82933ff518878caf9",
+      "sourceSha256": "50723c61b91772e93d14d5618aee2f210c732ea641ca754cdf2e609b42c6dd16",
+      "sha256": "f128615bf9984295bf06fb45e7651cd71d4c0bf72de50ba2cd225d7cccad0acd",
+      "sizeBytes": 296,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-81a1422189054b34": {
+      "sourcePath": "previews/tla-81a1422189054b34.mp4",
+      "sourceIntegrityReference": "2b2f01f29e3448fcd5c7676c830432ab3e32bdb4d73695bd07be402c00ddcd45",
+      "sourceSha256": "b7c9feb09b04bc9cea89e8106ab157da7700de17923ade1853a3c87f272c90c5",
+      "sha256": "389d365e4a7ccf8e6d5dd4b3bf2bb555b98e2ce659f863a1265551ddcf65c55b",
+      "sizeBytes": 300,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-838f9f2ae9133f81": {
+      "sourcePath": "previews/tla-838f9f2ae9133f81.mp4",
+      "sourceIntegrityReference": "79cd17152852b205a98dcf4c05f4970fa9b23c281d1fd4e858c19faa4f5cdc29",
+      "sourceSha256": "0bb82c57540214250b3ec6cd151a4d1ff84f9b1a7839f6eab52cfa3810b4864e",
+      "sha256": "0bf0f03ad91915d8529a4a80bfc7c648d5d113093e26ea7729eab6c05ee97419",
+      "sizeBytes": 300,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-89d2fd85324c1e63": {
+      "sourcePath": "previews/tla-89d2fd85324c1e63.mp4",
+      "sourceIntegrityReference": "592b42a1a6844af0cd67eff9ee3f22ebad9babaab314c59b46133bf0a2a4552c",
+      "sourceSha256": "e89210f9bbdb4a48038cf4a5854b45838858a62eb653ed42d7823f056370f7e8",
+      "sha256": "c9c481aa400237872616dbf84d45b546a73212b102abd28732cb6154e49c92df",
+      "sizeBytes": 224,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-8ce21e842946a06c": {
+      "sourcePath": "previews/tla-8ce21e842946a06c.mp4",
+      "sourceIntegrityReference": "bf70ee87b72f4ce5e1950b6b60383870c508562036f60a3f70a8e1cb57777b13",
+      "sourceSha256": "8cdd2b0e469d3e5c7b17b4245dbf95df22c697f26ed0d36e19f21f2d819f2b88",
+      "sha256": "574413a81adbe7fef8b03b9b3a683efb22a61150641d4db22457352e07ba0422",
+      "sizeBytes": 298,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-99315a82f5776fb1": {
+      "sourcePath": "previews/tla-99315a82f5776fb1.mp4",
+      "sourceIntegrityReference": "7883507d5f62ed1cb26c3188b72790862bb15dd6fb2879789d842379ceb8a261",
+      "sourceSha256": "290b67df18f9d452e7541ec3be7994f336ac58bbcbc676228006ce06bc0653c1",
+      "sha256": "7208f839bd04df350b625d146fd2a60f38e4d644352249d6aae393514f926562",
+      "sizeBytes": 240,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-a19bcb64a615db77": {
+      "sourcePath": "previews/tla-a19bcb64a615db77.mp4",
+      "sourceIntegrityReference": "52ee0862e58487bf2466ba63b4b6f5215af01cbaf04662dfc65aa6c8ebdc12db",
+      "sourceSha256": "fc3bebb316530498edf29755c6d22db931b161ddeb06626f8c6e1fc82b5d56a6",
+      "sha256": "290d09c255e176c7aee4843261a7beaa02f63cee4aa054bb56f419668da97467",
+      "sizeBytes": 290,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-a1ed7a59a2fbe966": {
+      "sourcePath": "previews/tla-a1ed7a59a2fbe966.mp4",
+      "sourceIntegrityReference": "b0db642262f6a9cc8b0e08916425443c5c1edfdad229205e2994946b1d100ab5",
+      "sourceSha256": "d7fd96f9632a39047eb65778cd5810e75c28b50a7d6fec3bc29f007b2500c34b",
+      "sha256": "eba84650170ea509fa7c5883157bba2dfddc1eeb82609ffa6eec82c69727d1bc",
+      "sizeBytes": 280,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-b595fa1a1bb1978e": {
+      "sourcePath": "previews/tla-b595fa1a1bb1978e.mp4",
+      "sourceIntegrityReference": "9a078ff43118606ebd3f0b3a64a5ab8125849686290c57500d6f8e746d4073a8",
+      "sourceSha256": "6922318ebdb363aa264d9f6bb374c506fb81819903804a4b3c972f0c58f58864",
+      "sha256": "a9be6c5b0941c7ab6cb572c11dc8e0f84e8d030a397605336b8fe9ad8b55f589",
+      "sizeBytes": 308,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-c15632520da3983e": {
+      "sourcePath": "previews/tla-c15632520da3983e.mp4",
+      "sourceIntegrityReference": "a3a859e6cb34d87b873af7676300d7c9ec2d179fdb9908c7a6683109893cd29a",
+      "sourceSha256": "a2438f9e5a52731702073fe61261ca37328fe1c16ca8ff24bb2c5f2890c32d37",
+      "sha256": "242dccf7522d69385f359d63e67256d681c5d023616e1e2ed494c813017ea120",
+      "sizeBytes": 336,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-c9322467d8d924bc": {
+      "sourcePath": "previews/tla-c9322467d8d924bc.mp4",
+      "sourceIntegrityReference": "77c2a54bea7daa70c701f3154dcb0289e48f4e0da66faee03eaf3b1d49e0fed9",
+      "sourceSha256": "e677c53a605ac9700c7bbf0bb8af6b6cf86b5d335a12380155dba11455a83b5d",
+      "sha256": "fa0041b21a201dd76ea99140c1f118cb189d808b1a18070413bc07352c3d870f",
+      "sizeBytes": 316,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-cb240d213f09bf8d": {
+      "sourcePath": "previews/tla-cb240d213f09bf8d.mp4",
+      "sourceIntegrityReference": "aa4a62c4d900122377d979b39a80025554413e51ff7ad7fa2f4a36f57d93a173",
+      "sourceSha256": "331bce7c9a7c32e7f949c91af66dadfb25e03f74cd5da7abf771cbb5024e7c09",
+      "sha256": "555a83ab860d2f60e63010ed971ce9f9592a67a59e162c5b42fc801d0343c21f",
+      "sizeBytes": 250,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-d680c1ad0673096e": {
+      "sourcePath": "previews/tla-d680c1ad0673096e.mp4",
+      "sourceIntegrityReference": "4856e0621de762497e1d88fddd0f525bb9afb6047ba3b69f9ab1d97a57e25573",
+      "sourceSha256": "771ec9eb34cbd9a7de41c790fc5b57e83af92cab6d7cfb91e4f5114a84cd0482",
+      "sha256": "249483006de8ea2e8b59d6e0b1ac095675a478cbd8b0670275e895d89bf3cb32",
+      "sizeBytes": 292,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-e0fc6cfc158ab857": {
+      "sourcePath": "previews/tla-e0fc6cfc158ab857.mp4",
+      "sourceIntegrityReference": "0f8d7d5c3a1f71457fd3129563156de36fb8a6df5e80cf15cff973762ce4796f",
+      "sourceSha256": "a28c0188ef3be340d0bae80a517a66829ba6f3bf3149e9f541f3310a6db53394",
+      "sha256": "7b5861ab38d177856bc20aa5b08fc1e98def21e661732fbe2a1cd01353674828",
+      "sizeBytes": 308,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-e2fc0acc065d4d79": {
+      "sourcePath": "previews/tla-e2fc0acc065d4d79.mp4",
+      "sourceIntegrityReference": "9952723b928df4f975b03cf1a1c66d5ac83fdbf7aab9dac817110229d9c5c929",
+      "sourceSha256": "b2d1e0c9314ed92b5a89189b9aefe3a7db7daa4681cb018999fbd2ebe225fabb",
+      "sha256": "208d8dc86e7a01002d029e3bf89e37dcae95ff0300f4d7d31be6696809002f86",
+      "sizeBytes": 314,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-ef30e2282b521959": {
+      "sourcePath": "previews/tla-ef30e2282b521959.mp4",
+      "sourceIntegrityReference": "5d4ee61f4ec8dc1d07a40b790f8d22d11d5471b81d04e107d404a6d0ecb5bf48",
+      "sourceSha256": "55c0b4ac88c2f2049860c648cafd628897b77fc53cc3bd150e21411de8111382",
+      "sha256": "2217c4ac5eead0b2a48ccb70284a3e9c0c099f0a8c4798e1f0067899d24575f0",
+      "sizeBytes": 300,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-f673a8576fbb72e7": {
+      "sourcePath": "previews/tla-f673a8576fbb72e7.mp4",
+      "sourceIntegrityReference": "5e0d1d8fe49ed43a2ff7f1773f081e46132c053a8145793ef61228b780d79454",
+      "sourceSha256": "60709c22e240c5d9e8623dff42ad0a1c763fa5760cb5b467d6bc5d5dd68fe0b6",
+      "sha256": "9ee5471f92cf50ba3d7dbeaf7736872e49305ae560104fdb175d8e7e635be191",
+      "sizeBytes": 246,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    },
+    "tla-f6e22f0d8923c0c9": {
+      "sourcePath": "previews/tla-f6e22f0d8923c0c9.mp4",
+      "sourceIntegrityReference": "b5228a3b00b16427e4b6234bb883eecdefda2d44c97b9ef3870e3561f9560286",
+      "sourceSha256": "908b687b37d13f953a666cec37c82546e11943876f6522a350b95b02af219704",
+      "sha256": "d617b95ad36eb89fcc4601336e9117dfcc34c65ec32833dec4d4a813a4b2a628",
+      "sizeBytes": 214,
+      "width": 48,
+      "height": 48,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
+    }
+  },
+  "pending": []
 }

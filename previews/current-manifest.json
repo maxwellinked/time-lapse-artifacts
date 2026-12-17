@@ -1393,175 +1393,199 @@
     "tla-ffc8e45692100bf3",
     "tla-ffff4ff7440b3ca6"
   ],
-  "generated": {},
-  "pending": {
+  "generated": {
     "tla-00bca219c18e62c2": {
       "integrityReference": "fe1c32f6288ac6d12f1e73835d0c9d3527f789a8194501387cf88beb44d674f9",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec02.mp4",
       "sourceSha256": "1f9057f6b757f1de8cebbacde233b5e6efe23cdcf6c55e1ed9490e1bd63de553",
       "sourceSizeBytes": 1154560849,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "2a99c93c77d1e7b7d0bd7e0bdacebebc53e989402240f772aa066fe906b28f7a",
+      "previewBytes": 23802,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-1f1dc8588c5d59c4": {
       "integrityReference": "077a6a1252489d664cb461fa507e5ca4c1a7a598284cd496916980e75ba3c398",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec01.mp4",
       "sourceSha256": "03b911733b2fe6858113ff66098da06769e33da8b7dc5b43b779175f6b857040",
       "sourceSizeBytes": 1687153708,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "0016d6259dbbbe15412624590ae71ed7dded34cc1abecd28d1207084f5101e51",
+      "previewBytes": 34790,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-25b1c27d3a34ef9d": {
       "integrityReference": "a30951693d20a5631d6ded717683d452c14a4b9394afe6f5d174614609cf69a0",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec11.mp4",
       "sourceSha256": "3081a7a02271b6304ad70e157cc1ea94b5aaf20879c7284e6c9cfa967fbb7b86",
       "sourceSizeBytes": 1283065555,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "5abccf6f00e8951f605c982717fd10e14fdb753810fd45dc2355cb825ccfe5d3",
+      "previewBytes": 50348,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-38add102fe7b297f": {
       "integrityReference": "5bdf55864b3a2bf41bdd0dbbd52bf858dbff4ac153b35afed8d7cb7e4c0ec8ec",
-      "sourcePath": "Standard_Time_Lapses/2026-11-15.1559.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec08.mp4",
       "sourceSha256": "c243c88a805a2ae7fd3319d917d9a31f0a33ba7e092094db08fde093febdb78b",
       "sourceSizeBytes": 988055926,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "e4690b5f8365155e3850a2f712e90e22799634b957f5f04df21d30700eb814bd",
+      "previewBytes": 36794,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-3d660c4e90d4c84a": {
       "integrityReference": "7390903832277ef4b1c99936716e566101915d991400a3173287ab51b5b7db6f",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec04.mp4",
       "sourceSha256": "6dd607dd865b4ef1a9fc5548095af7cc0885152e509ad2725d4b978586803c4e",
       "sourceSizeBytes": 403452751,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "252f845d7e8d7ae8315ebb821bca27cbec7622a66edd84308822ce200b64b077",
+      "previewBytes": 42347,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-51983192c92eb86e": {
       "integrityReference": "7e0c2067a70d801074cedc1535e04800d17ec89084305e00453127214e8355e8",
-      "sourcePath": "Standard_Time_Lapses/2026-11-15.1559.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec03.mp4",
       "sourceSha256": "f27ed158d58abb05dcaa60250b5343bf76397b8768e2154d8668e087683d15ce",
       "sourceSizeBytes": 2696538945,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "4c2bb3e5b347e9607c6c2df9a6e34a9dd95c2074ada33fc4d0257638b9702b58",
+      "previewBytes": 18064,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-79c3a912219503b8": {
       "integrityReference": "2c8d75631b23e05d2ac87ad15e79c57b345825bf533895e82933ff518878caf9",
-      "sourcePath": "Standard_Time_Lapses/2026-11-15.1559.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec06.mp4",
       "sourceSha256": "27d499f55e2f135c3596f1925f6c37eb6d1bb607ce74f51681c654fed6da4971",
       "sourceSizeBytes": 2535825938,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "50723c61b91772e93d14d5618aee2f210c732ea641ca754cdf2e609b42c6dd16",
+      "previewBytes": 35963,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-81a1422189054b34": {
       "integrityReference": "2b2f01f29e3448fcd5c7676c830432ab3e32bdb4d73695bd07be402c00ddcd45",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec10.mp4",
       "sourceSha256": "7a42741cd76a704ac059f8904c3d5e123d846602324e232cd03dcb3b4569939a",
       "sourceSizeBytes": 1018902204,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "b7c9feb09b04bc9cea89e8106ab157da7700de17923ade1853a3c87f272c90c5",
+      "previewBytes": 40575,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-838f9f2ae9133f81": {
       "integrityReference": "79cd17152852b205a98dcf4c05f4970fa9b23c281d1fd4e858c19faa4f5cdc29",
-      "sourcePath": "Standard_Time_Lapses/2026-11-15.1559.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec09.mp4",
       "sourceSha256": "79ab191a7424974b5034982326d26af35fc51f0af4a5df1545773f90a8ccd135",
       "sourceSizeBytes": 966595505,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "0bb82c57540214250b3ec6cd151a4d1ff84f9b1a7839f6eab52cfa3810b4864e",
+      "previewBytes": 32967,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-89d2fd85324c1e63": {
       "integrityReference": "592b42a1a6844af0cd67eff9ee3f22ebad9babaab314c59b46133bf0a2a4552c",
-      "sourcePath": "Standard_Time_Lapses/2026-11-15.1559.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec01.mp4",
       "sourceSha256": "41ee4c33b0e94f48811e7e117c25e08ab69b994d96cf89f14f92cfe092b6835a",
       "sourceSizeBytes": 2884817130,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "e89210f9bbdb4a48038cf4a5854b45838858a62eb653ed42d7823f056370f7e8",
+      "previewBytes": 28067,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-8ce21e842946a06c": {
       "integrityReference": "bf70ee87b72f4ce5e1950b6b60383870c508562036f60a3f70a8e1cb57777b13",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec13.mp4",
       "sourceSha256": "10bd9f19d5082a1a26c9e41ab5617df2c58202edf76f2bd4dca3a1b54be9521e",
       "sourceSizeBytes": 64681922,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "8cdd2b0e469d3e5c7b17b4245dbf95df22c697f26ed0d36e19f21f2d819f2b88",
+      "previewBytes": 65847,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-99315a82f5776fb1": {
       "integrityReference": "7883507d5f62ed1cb26c3188b72790862bb15dd6fb2879789d842379ceb8a261",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec05.mp4",
       "sourceSha256": "02b993519cfa49c1cac2d66dac1798037fb911846e6472659ba1171ecddff791",
       "sourceSizeBytes": 1069496997,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "290b67df18f9d452e7541ec3be7994f336ac58bbcbc676228006ce06bc0653c1",
+      "previewBytes": 25302,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-a19bcb64a615db77": {
       "integrityReference": "52ee0862e58487bf2466ba63b4b6f5215af01cbaf04662dfc65aa6c8ebdc12db",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec09.mp4",
       "sourceSha256": "c33d8eee997806f6f96982bb10ee2c8727d894dec949cd510ec33c3027f8b161",
       "sourceSizeBytes": 676988746,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "fc3bebb316530498edf29755c6d22db931b161ddeb06626f8c6e1fc82b5d56a6",
+      "previewBytes": 38899,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-a1ed7a59a2fbe966": {
       "integrityReference": "b0db642262f6a9cc8b0e08916425443c5c1edfdad229205e2994946b1d100ab5",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec07.mp4",
       "sourceSha256": "6eb32e95a255de1e43be22b74026149405d179326d23ccd2649c9e976b503395",
       "sourceSizeBytes": 1748792072,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "d7fd96f9632a39047eb65778cd5810e75c28b50a7d6fec3bc29f007b2500c34b",
+      "previewBytes": 37923,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-b595fa1a1bb1978e": {
       "integrityReference": "9a078ff43118606ebd3f0b3a64a5ab8125849686290c57500d6f8e746d4073a8",
-      "sourcePath": "Standard_Time_Lapses/2026-11-15.1559.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec11.mp4",
       "sourceSha256": "1b64fe4ab86a1ded8f2988c976f5c6137e90b4876cb75150d98ef1fffe3ce3ea",
       "sourceSizeBytes": 1268925561,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "6922318ebdb363aa264d9f6bb374c506fb81819903804a4b3c972f0c58f58864",
+      "previewBytes": 40271,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-c15632520da3983e": {
       "integrityReference": "a3a859e6cb34d87b873af7676300d7c9ec2d179fdb9908c7a6683109893cd29a",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec12.mp4",
       "sourceSha256": "291dcc2d51da7fb4c3200c1eec0775b6c1ea09b1d6adce4694fef03c48d2aa7b",
       "sourceSizeBytes": 1699935251,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "a2438f9e5a52731702073fe61261ca37328fe1c16ca8ff24bb2c5f2890c32d37",
+      "previewBytes": 43087,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-c9322467d8d924bc": {
       "integrityReference": "77c2a54bea7daa70c701f3154dcb0289e48f4e0da66faee03eaf3b1d49e0fed9",
-      "sourcePath": "Standard_Time_Lapses/2026-11-15.1559.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec04.mp4",
       "sourceSha256": "b53a069690104753011253d3a8a3c95727ed44a69959d05de08dc7e27d78337f",
       "sourceSizeBytes": 2124578477,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "e677c53a605ac9700c7bbf0bb8af6b6cf86b5d335a12380155dba11455a83b5d",
+      "previewBytes": 27343,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-cb240d213f09bf8d": {
       "integrityReference": "aa4a62c4d900122377d979b39a80025554413e51ff7ad7fa2f4a36f57d93a173",
-      "sourcePath": "Standard_Time_Lapses/2026-11-15.1559.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec02.mp4",
       "sourceSha256": "b11b11661912078cb95d17288a6d933a7aa628a32bb2c82fa5b6520ff4c9edee",
       "sourceSizeBytes": 2721858196,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "331bce7c9a7c32e7f949c91af66dadfb25e03f74cd5da7abf771cbb5024e7c09",
+      "previewBytes": 28037,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-d680c1ad0673096e": {
       "integrityReference": "4856e0621de762497e1d88fddd0f525bb9afb6047ba3b69f9ab1d97a57e25573",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec08.mp4",
       "sourceSha256": "cfffa1950edc1b06a48cb5b7ac89d80a77c2459bbea804bebfbcd5744bfbeba0",
       "sourceSizeBytes": 3695555300,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "771ec9eb34cbd9a7de41c790fc5b57e83af92cab6d7cfb91e4f5114a84cd0482",
+      "previewBytes": 38528,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-e0fc6cfc158ab857": {
       "integrityReference": "0f8d7d5c3a1f71457fd3129563156de36fb8a6df5e80cf15cff973762ce4796f",
-      "sourcePath": "Standard_Time_Lapses/2026-11-15.1559.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec07.mp4",
       "sourceSha256": "3f18dfeabb11b7c57bf0acb93e45d8766b63173916d5472c263c6dbf66890e6b",
       "sourceSizeBytes": 782134063,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "a28c0188ef3be340d0bae80a517a66829ba6f3bf3149e9f541f3310a6db53394",
+      "previewBytes": 29703,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-e2fc0acc065d4d79": {
       "integrityReference": "9952723b928df4f975b03cf1a1c66d5ac83fdbf7aab9dac817110229d9c5c929",
-      "sourcePath": "Standard_Time_Lapses/2026-11-15.1559.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec05.mp4",
       "sourceSha256": "9aa8a278ccc21628b44a200260f2e5807b257d12779a09bf9d0f05b8531b5b74",
       "sourceSizeBytes": 1661849229,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "b2d1e0c9314ed92b5a89189b9aefe3a7db7daa4681cb018999fbd2ebe225fabb",
+      "previewBytes": 30650,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-ef30e2282b521959": {
       "integrityReference": "5d4ee61f4ec8dc1d07a40b790f8d22d11d5471b81d04e107d404a6d0ecb5bf48",
-      "sourcePath": "Standard_Time_Lapses/2026-11-15.1559.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec10.mp4",
       "sourceSha256": "f6f06d528e29fef69155c517f5dcf4a59909ddc9936cc5ac24a8ceba9ee928a3",
       "sourceSizeBytes": 1262227139,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "55c0b4ac88c2f2049860c648cafd628897b77fc53cc3bd150e21411de8111382",
+      "previewBytes": 32792,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-f673a8576fbb72e7": {
       "integrityReference": "5e0d1d8fe49ed43a2ff7f1773f081e46132c053a8145793ef61228b780d79454",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec06.mp4",
       "sourceSha256": "6cf85548307cbc14e6387496a97e3c92a11a84a16a25926c677aa4010012cba2",
       "sourceSizeBytes": 2315375098,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "60709c22e240c5d9e8623dff42ad0a1c763fa5760cb5b467d6bc5d5dd68fe0b6",
+      "previewBytes": 23445,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     },
     "tla-f6e22f0d8923c0c9": {
       "integrityReference": "b5228a3b00b16427e4b6234bb883eecdefda2d44c97b9ef3870e3561f9560286",
-      "sourcePath": "Standard_Time_Lapses/2026-11-19.0316.Pencil.Graphite.FountainPen.Ink.Paper.14x17.Rec03.mp4",
       "sourceSha256": "f04a6a2edff564efc844711b6ac45ba90b8f6a62b2c2484166d8235385b29d7d",
       "sourceSizeBytes": 1481589920,
-      "reason": "source_requires_approved_hf_access"
+      "previewSha256": "908b687b37d13f953a666cec37c82546e11943876f6522a350b95b02af219704",
+      "previewBytes": 37510,
+      "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
     }
-  }
+  },
+  "pending": {}
 }
