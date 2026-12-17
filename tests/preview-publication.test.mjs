@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -70,6 +71,25 @@ test("publication uses a PR branch and dispatches required validation without pu
   ]);
   // Prove this remote actually rejects the old workflow's publication route.
   await assert.rejects(f.git("push", "origin", "HEAD:refs/heads/main"), /GH013/);
+});
+
+test("provenance records the current preview status only when that file exists", async (t) => {
+  const f = await fixture(t);
+  await writeFile(join(f.cwd, "previews/new.mp4"), "new preview bytes");
+  await f.run();
+  const historical = await readFile(join(f.cwd, "previews/provenance/123-1.txt"), "utf8");
+  assert.doesNotMatch(historical, /current-manifest\.json/);
+
+  const g = await fixture(t);
+  const status = '{"pending":{}}\n';
+  await writeFile(join(g.cwd, "previews/new.mp4"), "new preview bytes");
+  await writeFile(join(g.cwd, "previews/current-manifest.json"), status);
+  await g.run();
+  const receipt = await readFile(join(g.cwd, "previews/provenance/123-1.txt"), "utf8");
+  const digest = createHash("sha256").update(status).digest("hex");
+  assert.match(receipt, new RegExp(`\\nSHA-256 of resulting manifest:\\n[0-9a-f]{64}  previews/manifest\\.json\\n${digest}  previews/current-manifest\\.json\\n`));
+  const files = (await g.git("diff", "--name-only", g.baseline, "HEAD")).split("\n").sort();
+  assert.deepEqual(files, ["previews/current-manifest.json", "previews/new.mp4", "previews/provenance/123-1.txt"]);
 });
 
 test("cache-only publication produces no commit, branch or GitHub request", async (t) => {
