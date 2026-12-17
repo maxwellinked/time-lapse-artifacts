@@ -1,0 +1,59 @@
+Toolchain for added or modified previews listed below; excludes cached previews.
+Run: https://github.com/maxwellinked/time-lapse-artifacts/actions/runs/49994205908
+Attempt: 1
+Checkout: 732a5e617e1405e0f5d0a8e2e0beeabfdb1e3398
+Runner image: ubuntu26 20261129.15.1
+ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers
+built with gcc 15 (Ubuntu 15.2.0-13ubuntu3)
+configuration: --prefix=/usr --extra-version=3ubuntu2 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-pocketsphinx --disable-libcaca --disable-libmfx --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libdvdnav --enable-libdvdread --enable-libjack --enable-libjxl --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-librsvg --enable-shared
+libavutil      60.  8.100 / 60.  8.100
+libavcodec     62. 11.100 / 62. 11.100
+libavformat    62.  3.100 / 62.  3.100
+libavdevice    62.  1.100 / 62.  1.100
+libavfilter    11.  4.100 / 11.  4.100
+libswscale      9.  1.100 /  9.  1.100
+libswresample   6.  1.100 /  6.  1.100
+
+Exiting with exit code 0
+ffmpeg	7:8.0.1-3ubuntu2	amd64
+libx264-165:amd64	2:0.165.3222+gitb35605ac-3build1	amd64
+
+SHA-256 of FFmpeg executable, source indexes, preview status and generators:
+856d2b220ec4e6c84ec5d428b121e216cf6508806818cd93bf7c0722f7cf49f5  /usr/bin/ffmpeg
+c8055a6595be15006e45a324eaea47d6b38884b0a2fab88d022f8ed3ae014caa  data/records.json
+ddc3b496e23af7141290649dd2fc671764366971ff860937b038cfecc5d650f1  tools/generate-previews.mjs
+0b2a5a91338e9f4c21160437baadd0d3115bd2c43e72959d5b4054152b97ada9  tools/preview-media.mjs
+fca53ad4c9f3544aebf7a42f8a8f746a53a8aae73b54cd8066d357cbb0ce2005  data/current/records.json
+29149aba440206927c472fc5b97baefaee54a5156433fbc1d1a884f1913fb575  previews/current-manifest.json
+ab7f93849e521a8da60f8f22df71d127abccfb0b04173b37a640001b0f6b4e85  tools/hf-download.mjs
+5088ec01f5a29461492b7057ee33facf9715570419be29b6963e67cf83a0010d  tools/current-media.mjs
+
+SHA-256 of resulting manifest:
+71097b0448b543b69f13805ad1bbc3eb3fee8107adba1af5494b2a0492520dd5  previews/manifest.json
+915af69d1ea75d85e8b1041c629a99147c89d76f200e5f9b03fd7d85d2181d4e  previews/current-manifest.json
+
+SHA-256 of added or modified previews from this run:
+2a99c93c77d1e7b7d0bd7e0bdacebebc53e989402240f772aa066fe906b28f7a  previews/tla-00bca219c18e62c2.mp4
+0016d6259dbbbe15412624590ae71ed7dded34cc1abecd28d1207084f5101e51  previews/tla-1f1dc8588c5d59c4.mp4
+5abccf6f00e8951f605c982717fd10e14fdb753810fd45dc2355cb825ccfe5d3  previews/tla-25b1c27d3a34ef9d.mp4
+e4690b5f8365155e3850a2f712e90e22799634b957f5f04df21d30700eb814bd  previews/tla-38add102fe7b297f.mp4
+252f845d7e8d7ae8315ebb821bca27cbec7622a66edd84308822ce200b64b077  previews/tla-3d660c4e90d4c84a.mp4
+4c2bb3e5b347e9607c6c2df9a6e34a9dd95c2074ada33fc4d0257638b9702b58  previews/tla-51983192c92eb86e.mp4
+50723c61b91772e93d14d5618aee2f210c732ea641ca754cdf2e609b42c6dd16  previews/tla-79c3a912219503b8.mp4
+b7c9feb09b04bc9cea89e8106ab157da7700de17923ade1853a3c87f272c90c5  previews/tla-81a1422189054b34.mp4
+0bb82c57540214250b3ec6cd151a4d1ff84f9b1a7839f6eab52cfa3810b4864e  previews/tla-838f9f2ae9133f81.mp4
+e89210f9bbdb4a48038cf4a5854b45838858a62eb653ed42d7823f056370f7e8  previews/tla-89d2fd85324c1e63.mp4
+8cdd2b0e469d3e5c7b17b4245dbf95df22c697f26ed0d36e19f21f2d819f2b88  previews/tla-8ce21e842946a06c.mp4
+290b67df18f9d452e7541ec3be7994f336ac58bbcbc676228006ce06bc0653c1  previews/tla-99315a82f5776fb1.mp4
+fc3bebb316530498edf29755c6d22db931b161ddeb06626f8c6e1fc82b5d56a6  previews/tla-a19bcb64a615db77.mp4
+d7fd96f9632a39047eb65778cd5810e75c28b50a7d6fec3bc29f007b2500c34b  previews/tla-a1ed7a59a2fbe966.mp4
+6922318ebdb363aa264d9f6bb374c506fb81819903804a4b3c972f0c58f58864  previews/tla-b595fa1a1bb1978e.mp4
+a2438f9e5a52731702073fe61261ca37328fe1c16ca8ff24bb2c5f2890c32d37  previews/tla-c15632520da3983e.mp4
+e677c53a605ac9700c7bbf0bb8af6b6cf86b5d335a12380155dba11455a83b5d  previews/tla-c9322467d8d924bc.mp4
+331bce7c9a7c32e7f949c91af66dadfb25e03f74cd5da7abf771cbb5024e7c09  previews/tla-cb240d213f09bf8d.mp4
+771ec9eb34cbd9a7de41c790fc5b57e83af92cab6d7cfb91e4f5114a84cd0482  previews/tla-d680c1ad0673096e.mp4
+a28c0188ef3be340d0bae80a517a66829ba6f3bf3149e9f541f3310a6db53394  previews/tla-e0fc6cfc158ab857.mp4
+b2d1e0c9314ed92b5a89189b9aefe3a7db7daa4681cb018999fbd2ebe225fabb  previews/tla-e2fc0acc065d4d79.mp4
+55c0b4ac88c2f2049860c648cafd628897b77fc53cc3bd150e21411de8111382  previews/tla-ef30e2282b521959.mp4
+60709c22e240c5d9e8623dff42ad0a1c763fa5760cb5b467d6bc5d5dd68fe0b6  previews/tla-f673a8576fbb72e7.mp4
+908b687b37d13f953a666cec37c82546e11943876f6522a350b95b02af219704  previews/tla-f6e22f0d8923c0c9.mp4
