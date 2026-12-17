@@ -29,12 +29,19 @@ const current = json("data/current/records.json");
 const archive = composeArchive({
   historical, historicalProjection: json("data/sequence-insertions.json"), current, previewStatus: json("previews/current-manifest.json"),
 });
-const pendingRecord = archive.records.find((record) => archive.pendingMedia.has(record.recordId));
+// After a merge to main, the previews workflow generates the pending previews, so the live
+// manifest lists the 24 new records as pending before that and as generated after it.
+// Tests of the pending state build it without the manifest: the fallback marks exactly the
+// current records that the historical index of this site lacks.
+const staged = composeArchive({
+  historical, historicalProjection: json("data/sequence-insertions.json"), current, previewStatus: null,
+});
+const pendingRecord = staged.records.find((record) => staged.pendingMedia.has(record.recordId));
 const historicalRecord = archive.records.find((record) => archive.layers.get(record.recordId) === "historical");
 const currentRecord = archive.records.find((record) => archive.layers.get(record.recordId) === "current" &&
-  !archive.pendingMedia.has(record.recordId) && record.workLinkNotes !== null && record.recordingStartLocal !== null);
+  !staged.pendingMedia.has(record.recordId) && record.workLinkNotes !== null && record.recordingStartLocal !== null);
 const plainCurrentRecord = archive.records.find((record) => archive.layers.get(record.recordId) === "current" &&
-  !archive.pendingMedia.has(record.recordId) && record.workLinkNotes === null && record.recordingStartLocal === null);
+  !staged.pendingMedia.has(record.recordId) && record.workLinkNotes === null && record.recordingStartLocal === null);
 
 function between(start, end) {
   const from = app.indexOf(start), to = app.indexOf(end, from + start.length);
@@ -99,7 +106,7 @@ function cardNode() {
 
 const formatters = { formatDate: String, formatTime: String, humanizeToken: String, formatDimensions: String, formatDuration: String };
 
-function gridHarness(records, { pending = archive.pendingMedia, layers = archive.layers } = {}) {
+function gridHarness(records, { pending = staged.pendingMedia, layers = archive.layers } = {}) {
   const cards = [], prepared = [];
   const state = { ready: true, filtered: records, visibleCount: 18, sequenceDetails: new Map(), pendingMedia: pending, recordLayers: layers };
   const elements = {
@@ -151,8 +158,8 @@ test("a pending card requests no preview or anchor and states why its preview is
 });
 
 test("a pending card keeps the frame shape of its record, like a public preview", () => {
-  const pendingIds = [...archive.pendingMedia];
-  const pendingRecords = archive.records.filter((record) => archive.pendingMedia.has(record.recordId));
+  const pendingIds = [...staged.pendingMedia];
+  const pendingRecords = staged.records.filter((record) => staged.pendingMedia.has(record.recordId));
   assert.equal(pendingRecords.length, pendingIds.length);
   assert.ok(pendingRecords.every((record) => record.orientation === "landscape"), "all pending recordings are landscape");
   const portrait = { ...pendingRecord, recordId: "tla-0000000000000000", orientation: "portrait" };
@@ -199,16 +206,16 @@ function featuredHarness(records, pending) {
 }
 
 test("the featured recording is the newest record with a public preview", () => {
-  const firstPublic = archive.records.find((record) => !archive.pendingMedia.has(record.recordId));
-  assert.ok(archive.pendingMedia.has(archive.records[0].recordId), "the newest merged records are pending");
-  const ui = featuredHarness(archive.records, archive.pendingMedia);
+  const firstPublic = staged.records.find((record) => !staged.pendingMedia.has(record.recordId));
+  assert.ok(staged.pendingMedia.has(staged.records[0].recordId), "the newest merged records are pending");
+  const ui = featuredHarness(staged.records, staged.pendingMedia);
   assert.deepEqual(ui.prepared, [[ui.shell, firstPublic.recordId, true]]);
   assert.deepEqual(ui.opened, [firstPublic.recordId]);
   assert.equal(ui.elements.featuredDate.textContent, firstPublic.date);
   assert.equal(ui.shell.classList.contains("is-pending"), false);
 
-  const onlyPending = archive.records.filter((record) => archive.pendingMedia.has(record.recordId));
-  const fallback = featuredHarness(onlyPending, archive.pendingMedia);
+  const onlyPending = staged.records.filter((record) => staged.pendingMedia.has(record.recordId));
+  const fallback = featuredHarness(onlyPending, staged.pendingMedia);
   assert.deepEqual(fallback.prepared, []);
   assert.deepEqual(fallback.opened, [onlyPending[0].recordId]);
   assert.equal(fallback.shell.classList.contains("is-pending"), true);
@@ -226,7 +233,7 @@ function dialogHarness(record, { sequenceDetails = new Map(), anchorSrc, nativeU
   elements.dialogAnchor.hidden = false;
   if (anchorSrc) elements.dialogAnchor.src = anchorSrc;
   elements.dialogMediaNotice.hidden = true;
-  const state = { ready: true, filtered: archive.records, sequenceDetails, pendingMedia: archive.pendingMedia, recordLayers: archive.layers };
+  const state = { ready: true, filtered: archive.records, sequenceDetails, pendingMedia: staged.pendingMedia, recordLayers: archive.layers };
   const context = {
     state, elements, UI_TEXTS, recordingModeLabel, confirmationLabel, evidenceStateLabels, finishScopeLabel, startBasisLabel,
     ...formatters, nativeInspectionUrl: () => nativeUrl, metadataRow: (name, value) => ({ name, value }),
@@ -557,9 +564,11 @@ test("the stylesheet styles the new elements without the removed warm accent", (
 test("the pending notice matches the data: Hugging Face v1.0.0 records that the historical index of this site lacks", () => {
   const source = SOURCE_EVENTS["source-v2.0.0"];
   const historicalIds = new Set(historical.records.map((record) => record.recordId));
-  const pending = current.records.filter((record) => archive.pendingMedia.has(record.recordId));
-  assert.equal(pending.length, archive.pendingMedia.size);
-  assert.ok(pending.length > 0);
+  // Pending under the live manifest (before the previews workflow runs) or under the fallback.
+  const pending = current.records.filter((record) => staged.pendingMedia.has(record.recordId));
+  assert.equal(pending.length, staged.pendingMedia.size);
+  assert.equal(pending.length, 24);
+  assert.ok([...archive.pendingMedia].every((recordId) => staged.pendingMedia.has(recordId)));
   for (const record of pending) {
     assert.equal(record.workLinkSourceHubRevision, source.retainedRevision, `${record.recordId} links at the v1.0.0 commit`);
     assert.equal(historicalIds.has(record.recordId), false, `${record.recordId} is not in the historical index`);

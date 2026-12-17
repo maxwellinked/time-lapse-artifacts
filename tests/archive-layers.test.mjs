@@ -63,8 +63,14 @@ test("composeArchive merges the current index with the historical-only records",
 test("pending media are the 24 new records, from the preview status and from the fallback", () => {
   assert.equal(PENDING_IDS.length, 24);
   assert.ok(archive.pendingMedia instanceof Set);
-  assert.deepEqual(sorted(archive.pendingMedia), sorted(PENDING_IDS));
-  assert.deepEqual(sorted(Object.keys(previewStatus.pending)), sorted(PENDING_IDS));
+  // After a merge to main the previews workflow generates them: the live manifest lists
+  // each of the 24 as pending or as generated, never both, and lists nothing else as pending.
+  const pendingNow = Object.keys(previewStatus.pending);
+  assert.deepEqual(sorted(archive.pendingMedia), sorted(pendingNow));
+  assert.ok(pendingNow.every((recordId) => PENDING_IDS.includes(recordId)));
+  for (const recordId of PENDING_IDS) {
+    assert.notEqual(Object.hasOwn(previewStatus.pending, recordId), Object.hasOwn(previewStatus.generated, recordId), recordId);
+  }
 
   for (const fallback of [compose({ previewStatus: null }), compose({ previewStatus: undefined })]) {
     assert.deepEqual(sorted(fallback.pendingMedia), sorted(PENDING_IDS));
