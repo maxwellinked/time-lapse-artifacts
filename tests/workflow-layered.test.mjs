@@ -33,8 +33,8 @@ const HF_STEPS = [
   "Fetch immutable Hugging Face metadata and pointer objects",
   "Fetch accepted recording projection revisions when present",
   "Fetch accepted photograph selection source",
-  // Only git runs here: one request for every blob the later steps read.
-  "Prefetch the blobs of every named Hugging Face revision in one request",
+  // Only git runs here: a few requests for every blob the later steps read.
+  "Fetch the full history of every named Hugging Face revision",
   "Verify the current index against the hash-bound v2.1.1 release",
   "Check photograph projection and exact retained image identities",
   "Check published work-photograph access against source metadata",
@@ -351,7 +351,9 @@ test("no step that holds HF_TOKEN runs code fetched from Hugging Face", async ()
 
 // A blob-less partial clone fetches each blob it lacks with its own request when it is
 // read. The replays read hundreds, which hit the Hugging Face request quota (HTTP 429).
-test("one request prefetches every missing blob of the Hugging Face commits this repository names", async (t) => {
+// Hugging Face also refused one request that wanted 4,347 blobs ("expected 'packfile'"),
+// so the step asks for commits, at most 8 per request, as earlier accepted fetches did.
+test("a few requests fetch the full history of every Hugging Face commit this repository names", async (t) => {
   const { siteJobs } = await workflows();
   const job = siteJobs.get("pinned-reproduction");
   const names = job.steps.map((step) => step.name);
@@ -360,54 +362,79 @@ test("one request prefetches every missing blob of the Hugging Face commits this
   for (const reader of HF_STEPS.slice(4)) {
     assert.ok(names.indexOf(HF_STEPS[3]) < names.indexOf(reader), `it runs before ${reader}`);
   }
-  assert.equal(prefetch.run.split("\n").filter((line) => /\bgit\b[^\n]*\sfetch\s/.test(line)).length, 1, "one fetch");
+  const fetchLines = prefetch.run.split("\n").filter((line) => /\bgit\b[^\n]*\sfetch\s/.test(line));
+  assert.equal(fetchLines.length, 1, "one fetch command");
+  assert.match(fetchLines[0], /^\s*xargs -n 8 git /, "at most 8 commits per request");
+  assert.match(fetchLines[0], /\s--no-filter\s/, "the fetch brings blobs");
+  // The tips are already present without blobs: without --refetch git would skip them.
+  assert.match(fetchLines[0], /\s--refetch\s/, "the fetch ignores the commits already present");
 
   const box = await sandbox(t);
   const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" };
   const git = async (cwd, ...args) => (await exec("git", args, { cwd, env: gitEnv })).stdout.trim();
+  const commit = async (message) => {
+    await git(hub, "add", ".");
+    await git(hub, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", message);
+    return git(hub, "rev-parse", "HEAD");
+  };
   const hub = join(box.root, "hub"), clone = join(box.root, "clone"), site = join(box.root, "site");
   await mkdir(hub);
-  await git(hub, "init", "-q");
+  await git(hub, "init", "-q", "-b", "main");
   await git(hub, "config", "uploadpack.allowFilter", "true");
   await git(hub, "config", "uploadpack.allowAnySHA1InWant", "true");
-  const commits = [];
+  const main = [];
   for (const n of [1, 2, 3]) {
     await writeFile(join(hub, "metadata.csv"), `v${n}\n`);
     await writeFile(join(hub, "SCHEMA.md"), `s${n}\n`);
-    await git(hub, "add", ".");
-    await git(hub, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", `c${n}`);
-    commits.push(await git(hub, "rev-parse", "HEAD"));
+    main.push(await commit(`c${n}`));
+  }
+  // Ten side branches from the first commit: with the main tip, eleven independent tips.
+  const sides = [];
+  for (let n = 1; n <= 10; n += 1) {
+    await git(hub, "checkout", "-q", "-b", `side-${n}`, main[0]);
+    await writeFile(join(hub, "side.txt"), `side ${n}\n`);
+    sides.push(await commit(`side ${n}`));
   }
   await git(box.root, "init", "-q", clone);
   await git(clone, "remote", "add", "origin", `file://${hub}`);
-  await git(clone, "fetch", "-q", "--filter=blob:none", "--no-tags", "origin", commits[2]);
-  // The browser repository names the first and last commits and one the hub does not have.
+  await git(clone, "fetch", "-q", "--filter=blob:none", "--no-tags", "origin", main[2], ...sides);
+  // The browser repository names the first and last main commits, every side tip and
+  // one commit the hub does not have. It does not name the middle main commit.
   await git(box.root, "init", "-q", site);
-  await writeFile(join(site, "receipt.json"),
-    `${JSON.stringify({ base: commits[0], source: commits[2], other: "0123456789abcdef0123456789abcdef01234567" })}\n`);
+  await writeFile(join(site, "receipt.json"), `${JSON.stringify({
+    base: main[0], source: main[2], sides, other: "0123456789abcdef0123456789abcdef01234567",
+  }, null, 2)}\n`);
   await git(site, "add", "receipt.json");
 
-  const env = { HF_TOKEN: TOKEN, HF_SOURCE_ROOT: clone, PATH: process.env.PATH };
+  const trace = join(box.root, "trace");
+  const env = { HF_TOKEN: TOKEN, HF_SOURCE_ROOT: clone, PATH: process.env.PATH, GIT_TRACE: trace };
   const first = await runStep(box, prefetch.run, { cwd: site, env });
   assert.equal(first.code, 0, first.stderr);
   assert.ok(first.stdout.startsWith(`::add-mask::${BASIC}\n`));
-  assert.match(first.stdout, /^Prefetching 4 blobs of 2 named Hugging Face commits$/m);
+  // Blobs of named commits: v1, s1, v3, s3 and ten side files.
+  assert.match(first.stdout, /^Named Hugging Face commits: 12; independent tips: 11; blobs missing: 14$/m);
+  assert.match(first.stdout, /^Blobs still missing: 0$/m);
   assert.ok(!(first.stdout + first.stderr).includes(TOKEN));
+  const fetches = (await readFile(trace, "utf8")).split("\n").filter((line) => /built-in: git .*\bfetch\b/.test(line));
+  assert.equal(fetches.length, 2, "eleven tips take two requests");
+  const tips = new Set([main[2], ...sides]);
+  const wanted = fetches.flatMap((line) => line.match(/\b[0-9a-f]{40}\b/g) ?? []);
+  assert.ok(fetches.every((line) => (line.match(/\b[0-9a-f]{40}\b/g) ?? []).length <= 8));
+  assert.deepEqual(new Set(wanted), tips, "only the independent tips are wanted");
 
-  // With the remote gone, every blob of a named commit still reads: nothing is left to fetch lazily.
+  // With the remote gone, the whole fetched history reads: nothing is left to fetch lazily.
   await git(clone, "remote", "set-url", "origin", `file://${join(box.root, "gone")}`);
-  for (const [index, commit] of [[1, commits[0]], [3, commits[2]]]) {
-    assert.equal(await git(clone, "show", `${commit}:metadata.csv`), `v${index}`);
-    assert.equal(await git(clone, "show", `${commit}:SCHEMA.md`), `s${index}`);
+  for (const [index, sha] of main.entries()) {
+    assert.equal(await git(clone, "show", `${sha}:metadata.csv`), `v${index + 1}`);
   }
-  // A commit the repository does not name keeps its blobs on the remote.
-  const unnamed = await git(clone, "rev-list", "--objects", "--no-walk", "--missing=print", commits[1]);
-  assert.equal(unnamed.split("\n").filter((line) => line.startsWith("?")).length, 2);
+  for (const [index, sha] of sides.entries()) assert.equal(await git(clone, "show", `${sha}:side.txt`), `side ${index + 1}`);
 
   // A second run has nothing to fetch and makes no request (the remote is gone).
+  await writeFile(trace, "");
   const second = await runStep(box, prefetch.run, { cwd: site, env });
   assert.equal(second.code, 0, second.stderr);
-  assert.match(second.stdout, /^Prefetching 0 blobs of 2 named Hugging Face commits$/m);
+  assert.match(second.stdout, /^Named Hugging Face commits: 12; independent tips: 11; blobs missing: 0$/m);
+  assert.equal((await readFile(trace, "utf8")).split("\n").filter((line) => /built-in: git .*\bfetch\b/.test(line)).length, 0);
 });
 
 test("the accepted source ledger guards fetch with the token and run the fetched code in a step without it", async (t) => {

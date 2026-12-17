@@ -119,9 +119,12 @@ jobs:
           git -c protocol.version=0 -C "$HF_SOURCE_ROOT" fetch --filter=blob:none --no-tags origin "$revision"
       # The fetches above bring commits and trees only. Each blob the later steps
       # read would then cost its own request, and those hundreds of requests hit
-      # the Hugging Face quota (HTTP 429). One request here fetches the missing
-      # blobs of every Hugging Face commit that this repository names. Only git runs.
-      - name: Prefetch the blobs of every named Hugging Face revision in one request
+      # the Hugging Face quota (HTTP 429). Hugging Face also refused one request
+      # for 4,347 blobs ("expected 'packfile'"). So this step finds the named
+      # commits that no other named commit contains and fetches their full history
+      # (blobs included; LFS content stays out of git) with at most 8 commits per
+      # request, the size of fetch Hugging Face has accepted. Only git runs here.
+      - name: Fetch the full history of every named Hugging Face revision
         if: steps.access.outputs.available == 'true'
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -137,13 +140,19 @@ jobs:
             | sed -n 's/^commit //p' | sort -u > "$prefetch/present"
           comm -12 "$prefetch/present" "$prefetch/named" > "$prefetch/commits"
           test -s "$prefetch/commits"
+          git -C "$HF_SOURCE_ROOT" merge-base --independent $(cat "$prefetch/commits") > "$prefetch/tips"
           git -C "$HF_SOURCE_ROOT" rev-list --objects --no-walk --missing=print --stdin < "$prefetch/commits" \
-            | sed -n 's/^?//p' | sort -u > "$prefetch/missing"
-          echo "Prefetching $(wc -l < "$prefetch/missing") blobs of $(wc -l < "$prefetch/commits") named Hugging Face commits"
+            | sed -n 's/^?//p' > "$prefetch/missing"
+          echo "Named Hugging Face commits: $(wc -l < "$prefetch/commits"); independent tips: $(wc -l < "$prefetch/tips"); blobs missing: $(wc -l < "$prefetch/missing")"
           if test -s "$prefetch/missing"; then
-            git -c fetch.negotiationAlgorithm=noop -C "$HF_SOURCE_ROOT" fetch --no-tags --no-write-fetch-head \
-              --recurse-submodules=no --filter=blob:none --stdin origin < "$prefetch/missing"
+            xargs -n 8 git -c fetch.negotiationAlgorithm=noop -C "$HF_SOURCE_ROOT" fetch --refetch --no-filter --no-auto-maintenance \
+              --no-tags --no-write-fetch-head --recurse-submodules=no origin < "$prefetch/tips"
+            git -C "$HF_SOURCE_ROOT" count-objects -vH | grep -E '^(count|size|in-pack|size-pack):'
           fi
+          git -C "$HF_SOURCE_ROOT" rev-list --objects --no-walk --missing=print --stdin < "$prefetch/commits" \
+            | sed -n 's/^?//p' > "$prefetch/left"
+          echo "Blobs still missing: $(wc -l < "$prefetch/left")"
+          test ! -s "$prefetch/left"
       - name: Verify the current index against the hash-bound v2.1.1 release
         if: steps.access.outputs.available == 'true'
         env:
