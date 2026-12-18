@@ -4,8 +4,6 @@ import { fileURLToPath } from "node:url";
 import { parseCsv } from "./parse-csv.mjs";
 import { REAL_TIME_REPOSITORY, REAL_TIME_FIELDS, validateRealTimePayload, realTimeSourceUrl, realTimeStatusLabel, realTimeDisplayFilename } from "../assets/real-time-recordings.js";
 import {validateRealTimeOrientation} from "../assets/real-time-orientation.js";
-import {renderNoticeBlock} from "../assets/source-notices.js";
-import {pageNotices} from "./page-notices.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 const INPUT_PATHS = ["Real_Time_Recordings/metadata.csv","Real_Time_Recordings/SHA256SUMS","Real_Time_Recordings/README.md","Real_Time_Recordings/SCHEMA.md"];
@@ -53,17 +51,7 @@ export function loadRealTimePresentation(payload,recordData) {
     JSON.parse(readFileSync(new URL("data/real-time-orientation-source.json",ROOT))),payload,recordData);
 }
 
-// Inserts the rendered source-notice block directly after the first </h1>.
-// Without notices the page bytes are unchanged.
-function withNotices(html, notices) {
-  if (notices == null) return html;
-  const block = renderNoticeBlock(notices), at = html.indexOf("</h1>");
-  if (at === -1) throw new Error("Real-time page has no </h1> for its source notices");
-  const end = at + "</h1>".length;
-  return html.slice(0, end) + block + html.slice(end);
-}
-
-export function buildRealTimePage(payload, recordData, presentation=null, notices=null) {
+export function buildRealTimePage(payload, recordData, presentation=null) {
   validateRealTimePayload(payload, recordData);
   if(presentation)validateRealTimeOrientation(presentation.manifest,payload,recordData);
   const rotations=new Map((presentation?.manifest.records??[]).map(r=>[r.recordId,r.rotationClockwiseDegrees]));
@@ -95,7 +83,7 @@ ${entry("Video codec",r.video_codec)}${entry("Pixel format",r.pixel_format)}${en
 </dl></details><p><a href="${source(INPUT_PATHS[0])}">Source metadata</a> · <a href="${source(INPUT_PATHS[2])}">Pairing and timestamp evidence</a> · <a href="#${escape(r.record_id)}">Link to this record</a></p>
 </article>`;
   }).join("\n");
-  return withNotices(`<!doctype html>
+  return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Real-time recordings · Time-Lapse Artifacts</title>${presentation?'\n<link rel="stylesheet" href="assets/real-time-player.css">':""}
 <style>
@@ -110,7 +98,7 @@ ${entry("Video codec",r.video_codec)}${entry("Pixel format",r.pixel_format)}${en
 ${articles}
 <footer><p>Source snapshot: <a href="https://huggingface.co/datasets/${REAL_TIME_REPOSITORY}/tree/${revision}"><code>${revision}</code></a>. Full source values and the metadata/checksum bindings are retained in the JSON download.</p>
 <p><a href="https://huggingface.co/datasets/${REAL_TIME_REPOSITORY}">Source dataset</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> · <a href="./">Recording browser</a></p></footer>
-</main>${presentation?'<script type="module" src="assets/real-time-player.js"></script>':""}</body></html>\n`, notices);
+</main>${presentation?'<script type="module" src="assets/real-time-player.js"></script>':""}</body></html>\n`;
 }
 
 async function main() {
@@ -134,8 +122,8 @@ async function main() {
   const projection=buildRealTimeProjection(recordData,inputs);
   const presentation=loadRealTimePresentation(projection,recordData);
   const outputs={"data/real-time-recordings.json":JSON.stringify(projection,null,2)+"\n",
-    "real-time-recordings.html":buildRealTimePage(projection,recordData,null,pageNotices("real-time-recordings.html")),
-    "real-time-viewing.html":buildRealTimePage(projection,recordData,presentation,pageNotices("real-time-viewing.html"))};
+    "real-time-recordings.html":buildRealTimePage(projection,recordData),
+    "real-time-viewing.html":buildRealTimePage(projection,recordData,presentation)};
   for(const [path,content] of Object.entries(outputs)) {
     if(process.argv.includes("--check")) {if(read(path).toString("utf8")!==content)throw new Error(`Stale real-time projection: ${path}`);}
     else writeFileSync(new URL(path,ROOT),content);

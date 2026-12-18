@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {pageNotices} from "../tools/page-notices.mjs";
 
 const rt=JSON.parse(readFileSync(new URL("../data/real-time-recordings.json",import.meta.url)));
 const tl=JSON.parse(readFileSync(new URL("../data/records.json",import.meta.url)));
@@ -111,5 +110,5 @@ test("new RT recordings remain accessible without waiting for an orientation rev
   assert.ok(addedArticle.includes(`/resolve/${next.sourceRevision}/${added.file_name}`));
   assert.match(addedArticle,/Viewing orientation has not been reviewed/);
   assert.doesNotMatch(addedArticle,/rt-player|data-rotation/);
-  assert.equal(buildRealTimePage(rt,tl,loadRealTimePresentation(rt,tl),pageNotices("real-time-viewing.html")),readFileSync(new URL("../real-time-viewing.html",import.meta.url),"utf8"));
+  assert.equal(buildRealTimePage(rt,tl,loadRealTimePresentation(rt,tl)),readFileSync(new URL("../real-time-viewing.html",import.meta.url),"utf8"));
 });

@@ -2,17 +2,7 @@
 
 ## License
 
-The dataset uses a split license. Visual media are licensed under **CC BY-NC 4.0**; metadata files under the **Creative Commons Attribution 4.0 International** license; code under the **MIT License**.
-
-The authoritative terms are in the dataset's [`LICENSE` at release v2.1.1](https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/blob/2ec2ff325edffc171e942148c8123b00940f7a32/LICENSE) (commit `2ec2ff325edffc171e942148c8123b00940f7a32`). Anyone can read that file without approval. It has three parts:
-
-- **Part I: archival visual media** (CC BY-NC 4.0). This includes the Standard time-lapse MP4s and the historical visual media preserved at earlier tags and DOIs.
-- **Part II: tabular metadata, manifests, work-identity registries and provenance indexes** (Creative Commons Attribution 4.0 International). This includes `metadata.csv`, `SHA256SUMS`, `Work_Identity/*.csv`, the provenance CSV and JSON files, `Media_Naming/*.csv`, `releases/*.json` and the out-of-distribution manifests.
-- **Part III: validation and projection code** (MIT License). This covers the dataset's `tools/` and its test suites.
-
-`ADDITIONAL_PERMISSIONS.md`, in the root of the Hugging Face dataset, grants further open-research permissions from the creator (`CC+`, `cc:morePermissions`) beyond the CC BY-NC 4.0 baseline.
-
-Both Hugging Face datasets, the source and the derived repository, are gated with manual approval. Apart from the repository-root `README.md` and `LICENSE`, their files open only for an account whose access request has been approved.
+The dataset is released under **CC BY-NC 4.0**.
 
 ### License Scope
 
@@ -59,8 +49,6 @@ A future proxy release should remove audio by default while preserving the archi
 ## Citation
 
 A DOI-backed snapshot is now available. DOI [10.57967/hf/10529](https://doi.org/10.57967/hf/10529) identifies the **September 20, 2026 snapshot** (845 indexed video files; Hugging Face revision `f6d92df`). For reproducibility, cite the exact Hugging Face repository revision used. The DOI identifies that snapshot and does not automatically identify later changes on the moving `main` branch.
-
-Two DOIs are now preserved: [10.57967/hf/10529](https://doi.org/10.57967/hf/10529) and [10.57967/hf/10449](https://doi.org/10.57967/hf/10449). Part I of `LICENSE` at v2.1.1 lists both, together with tag `v1.0.0` at `b87799a128b4e33a87b15c5ddffc0cf3823f6014`. The release v2.1.1 citation in `croissant.json` cites commit `2ec2ff325edffc171e942148c8123b00940f7a32` with DOI 10.57967/hf/10529. Hugging Face does not yet state which DOI identifies which release; this is follow-up 2 in [the v2.1.1 sync record](docs/hf-v2.1.1-sync.md#hugging-face-follow-ups). Until it does, cite the exact revision together with the DOI. The cited files require approved Hugging Face access.
 
 ### BibTeX Format
 
@@ -136,7 +124,7 @@ Two DOIs are now preserved: [10.57967/hf/10529](https://doi.org/10.57967/hf/1052
 - Clinical or biometric inference
 - Authorship or identity inference
 - Benchmark training/evaluation splits
-- Commercial use of visual media outside CC BY-NC 4.0
+- Commercial use outside CC BY-NC 4.0
 
 ---
 

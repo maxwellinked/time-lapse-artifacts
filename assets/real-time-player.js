@@ -1,15 +1,3 @@
-import { UI_TEXTS } from "./source-notices.js?v=hf-v2.1.1-2ec2ff325edf";
-
-// Media error text for HTMLMediaElement error codes: 2 network, 3 decode,
-// 4 unsupported source. A gated Hugging Face source that refuses the request
-// usually surfaces as 4 or 2, so those texts name the approved-access requirement.
-export function sourceErrorMessage(code) {
-  if (code === 2) return UI_TEXTS.rtSourceNetwork;
-  if (code === 3) return UI_TEXTS.rtSourceDecode;
-  if (code === 4) return UI_TEXTS.rtSourceUnsupported;
-  return UI_TEXTS.rtSourceUnknown;
-}
-
 // Additional clockwise rotation after the browser applies the file's own display
 // metadata. No encoded media, intrinsic metadata or source timestamps are changed.
 export function fitVideo(width, height, rotation, maxWidth, maxHeight) {
@@ -141,7 +129,7 @@ function initializePlayer(wrapper) {
         if (error.name === "NotAllowedError") {
           status.textContent = "Playback was blocked by the browser. Press Play to try again, or use the original source link.";
           update();
-        } else fail(sourceErrorMessage(video.error?.code ?? null));
+        } else fail("This browser could not play the source format or codec.");
       });
     };
     play.addEventListener("click", () => video.paused ? start() : video.pause());
@@ -176,7 +164,7 @@ function initializePlayer(wrapper) {
     for (const event of ["pause", "seeked", "loadeddata", "canplay"]) video.addEventListener(event, clearPausedBuffering);
     video.addEventListener("waiting", () => { status.textContent = bufferingMessage; });
     video.addEventListener("playing", () => { status.textContent = ""; });
-    video.addEventListener("error", () => fail(sourceErrorMessage(video.error?.code)));
+    video.addEventListener("error", () => fail(video.error?.code === 2 ? "The original source could not be loaded over the network." : "This browser could not play the source format or codec."));
     if (window.ResizeObserver) new window.ResizeObserver(fit).observe(wrapper);
     window.addEventListener("resize", fit);
     // This is deliberately the first media URL assignment; init never loads media.

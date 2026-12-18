@@ -52,7 +52,7 @@ function loadSelectedImage() {
     image.hidden = true;
     $('native-viewport').setAttribute('aria-busy', 'false');
     $('native-retry').hidden = false;
-    status('The selected native PNG could not load; its Hugging Face file requires approved Hugging Face access. No previous or substitute frame is displayed. Retry this frame or use its pinned PNG link.', 'error');
+    status('The selected native PNG could not load. No previous or substitute frame is displayed. Retry this frame or use its pinned PNG link.', 'error');
   };
   image.src = frame.url;
 }

@@ -4,9 +4,6 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { deriveRecordingSequences, sortRecordsForDisplay } from "../assets/record-sequences.js";
 import { loadSequenceInsertions } from "../assets/sequence-insertions.js";
-import { composeArchive } from "../assets/archive-layers.js";
-import { validateCurrentRecordsPayload } from "../assets/data-loader.js";
-import { UI_TEXTS } from "../assets/source-notices.js";
 const app = readFileSync(new URL("../assets/app.js", import.meta.url), "utf8");
 const source = [
   app.slice(app.indexOf("function recordMatches("),app.indexOf("function renderRecords()")),
@@ -21,11 +18,7 @@ const records = [...ordered].sort((a,b)=>a.rowIndex-b.rowIndex);
 const revision = "a".repeat(40), nextRevision = "d".repeat(40);
 function projection(pin=revision) {return {schemaVersion:1,sourceHubRevision:pin,sourceRegistry:{path:"Standard_Time_Lapses/Provenance/Sequence_Insertions/registry.json",sha256:"b".repeat(64)},sequences:[{fragmentSetLabel:label,sourceManifest:{path:"Standard_Time_Lapses/Provenance/Sequence_Insertions/2026-10-29-F/sequence.json",sha256:"c".repeat(64)},recordIds:ids,evidence:{membership:"owner-confirmed",order:"visual-inference-with-device-metadata-corroboration",gapless_capture:"not-established"},sequenceCompleteness:"unknown"}]};}
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};}
-const currentRevision = "e".repeat(40);
-function harness({loadRecords=async()=>({records,sourceRevision:revision}),loadCurrent=async()=>({sourceRevision:currentRevision,records:[]}),fetchProjection=async()=>new Response(JSON.stringify(projection())),loadPhotos=async()=>({})}={}) {
-  const loads={current:[]};
-  // The current index and the historical index are loaded side by side; dispatch on the URL.
-  const loadIndex=(url,options)=>url==="current"?(loads.current.push(options),loadCurrent(url,options)):loadRecords(url,options);
+function harness({loadRecords=async()=>({records,sourceRevision:revision}),fetchProjection=async()=>new Response(JSON.stringify(projection())),loadPhotos=async()=>({})}={}) {
   const events=new Map(),form={order:"desc"},calls={rendered:[],opened:[]};
   const node=()=>({dataset:{},hidden:true,addEventListener(name,handler){this.events??=new Map();this.events.set(name,handler);},setAttribute(){},removeAttribute(){},replaceChildren(){}});
   const elements=Object.fromEntries(["retryData","dataError","dataErrorMessage","resultCount","retryPhotoFilter","grid","showMore","recordCount","dateCoverage","previousRecord","nextRecord","openFeatured"].map(name=>[name,node()]));
@@ -33,8 +26,7 @@ function harness({loadRecords=async()=>({records,sourceRevision:revision}),loadC
   elements.dialog={...node(),open:false,showModal(){this.open=true;},close(){this.open=false;this.events.get("close")?.();}};
   const state={records:[],filtered:[],sourceRevision:null,recordData:null,sequenceDetails:new Map(),ready:false,loadGeneration:0};
   const location=new URL("https://example.test/archive/");
-  const context={state,elements,location,filterGeneration:0,referenceGeneration:0,referenceLookupPromise:null,selectedFrontLookupPromise:null,referenceEvidencePromise:null,realTimeLookupPromise:null,PAGE_SIZE:18,DATA_URL:"records",loadRecords:loadIndex,
-    CURRENT_DATA_URL:"current",PREVIEW_STATUS_URL:"preview-status",validateCurrentRecordsPayload,loadPreviewStatus:async()=>null,composeArchive,UI_TEXTS,
+  const context={state,elements,location,filterGeneration:0,referenceGeneration:0,referenceLookupPromise:null,selectedFrontLookupPromise:null,referenceEvidencePromise:null,realTimeLookupPromise:null,PAGE_SIZE:18,DATA_URL:"records",loadRecords,
     loadSequenceInsertions:(url,rows,pin)=>loadSequenceInsertions(url,rows,pin,{fetchImpl:fetchProjection}),deriveRecordingSequences,sortRecordsForDisplay,
     RecordsDataError:class extends Error{},console:{error(){}},navigator:{onLine:true},URLSearchParams,
     FormData:class{get(name){return name==="photograph"?elements.filters.elements.photograph.value:form[name];}},loadSelectedFrontLookup:loadPhotos,getSelectedFrontForRecord:()=>true,
@@ -42,7 +34,7 @@ function harness({loadRecords=async()=>({records,sourceRevision:revision}),loadC
     renderRecords(){calls.rendered.push(state.filtered.map(r=>r.recordId));},renderDialog(record){state.activeRecord=record;calls.opened.push(record.recordId);},populateFilters(){},renderFeatured(){},clearReference(){},resetDialogVideo(){},relatedRecordings:{clear(){}},
     window:{addEventListener:(name,fn)=>events.set(name,fn),setTimeout:fn=>fn()},history:{replaceState(_s,_t,url){location.href=new URL(url,location).href;}}};
   const api=runInNewContext(source+"\n({initialize,applyFilters,openHashRecord,openRecord,navigateDialog})",context);
-  return {api,state,elements,calls,form,context,loads,hash(id=ids[3]){location.hash=`record=${id}`;events.get("hashchange")();},filter(){return elements.filters.events.get("input")();},page(){elements.showMore.events.get("click")();}};
+  return {api,state,elements,calls,form,context,hash(id=ids[3]){location.hash=`record=${id}`;events.get("hashchange")();},filter(){return elements.filters.events.get("input")();},page(){elements.showMore.events.get("click")();}};
 }
 for(const [name,response] of [["missing",()=>new Response("",{status:404})],["malformed",()=>new Response("{}")]]) {
   test(`${name} projection leaves filter, hash, dialog and paging entry points unavailable`,async()=>{
@@ -111,37 +103,3 @@ test("an obsolete failure cannot display errors or unlock retry during a replace
   assert.deepEqual(pending,{errorHidden:true,retryDisabled:true,records:0});
   assert.equal(ui.state.sourceRevision,nextRevision);assert.equal(ui.state.ready,true);
 });
-test("initialization publishes the merged current and historical list while the historical pins stay in place",async()=>{
-  const added={recordId:"tla-0123456789abcdef",filename:"2026-11-19.0316.Pencil.Graphite.Paper.14x17.Rec01.mp4",rowIndex:0,date:"2026-11-19",time:"03:16",tool:"Pencil",dimensions:"14x17",integrityReference:"f".repeat(64)};
-  const ui=harness({loadCurrent:async()=>({sourceRevision:currentRevision,records:[added]})});
-  await ui.api.initialize();
-  assert.equal(ui.state.ready,true);
-  assert.equal(ui.state.sourceRevision,revision);assert.equal(ui.state.recordData.sourceRevision,revision);
-  assert.equal(ui.state.recordData.records,records);
-  assert.equal(ui.state.currentRevision,currentRevision);assert.equal(ui.state.currentData.records[0],added);
-  assert.equal(ui.loads.current.length,1);assert.equal(ui.loads.current[0].validate,validateCurrentRecordsPayload);
-  assert.deepEqual(ui.state.records.map(r=>r.recordId),[added.recordId,...records.map(r=>r.recordId)]);
-  assert.equal(ui.state.records[0],added);
-  assert.equal(ui.state.recordLayers.get(added.recordId),"current");
-  for(const record of records) assert.equal(ui.state.recordLayers.get(record.recordId),"historical");
-  assert.deepEqual([...ui.state.pendingMedia],[added.recordId]);
-  assert.equal(ui.elements.recordCount.textContent,UI_TEXTS.recordCount(1,records.length));
-  assert.deepEqual([...ui.state.filtered].map(r=>r.recordId),[added.recordId,...ids]);
-  ui.hash(added.recordId);assert.deepEqual(ui.calls.opened,[added.recordId]);
-  await ui.api.initialize();
-  assert.equal(ui.state.currentRevision,currentRevision);assert.equal(ui.loads.current.length,2);
-});
-for(const [name,loadCurrent] of [
-  ["an unavailable current index",async()=>{throw new Error("current index unavailable");}],
-  ["a current index that splits a historical sequence",async()=>({sourceRevision:currentRevision,records:[{...records[0]}]})],
-]) {
-  test(`${name} publishes nothing and reports the existing load error`,async()=>{
-    const ui=harness({loadCurrent});
-    await ui.api.initialize();
-    assert.equal(ui.state.ready,false);assert.equal(ui.state.records.length,0);
-    assert.equal(ui.state.sourceRevision,null);assert.equal(ui.state.currentRevision,null);
-    assert.equal(ui.state.recordLayers.size,0);assert.equal(ui.state.pendingMedia.size,0);
-    assert.equal(ui.elements.dataError.hidden,false);assert.equal(ui.elements.dataErrorMessage.textContent,"The recording index could not be loaded.");
-    assert.equal(ui.calls.rendered.length,0);
-  });
-}

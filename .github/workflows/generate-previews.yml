@@ -6,12 +6,8 @@ on:
     paths:
       - .github/workflows/generate-previews.yml
       - data/records.json
-      - data/current/records.json
-      - data/projections.json
       - tools/generate-previews.mjs
       - tools/preview-media.mjs
-      - tools/current-media.mjs
-      - tools/hf-download.mjs
       - tools/generate-record-anchors.mjs
       - tools/publish-previews.sh
       - tools/validate.mjs
@@ -49,25 +45,6 @@ jobs:
           sudo apt-get install --yes ffmpeg
           ffmpeg -version
 
-      # Previews of gated recordings need HF_TOKEN. Without it the job fails
-      # while any preview is pending, rather than skipping silently.
-      - name: Check approved Hugging Face access
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          if [ -n "${HF_TOKEN:-}" ]; then
-            echo "REQUIRE_NO_PENDING=1" >> "$GITHUB_ENV"
-            exit 0
-          fi
-          pending="$(node -p 'Object.keys(JSON.parse(require("fs").readFileSync("previews/current-manifest.json", "utf8")).pending).length')"
-          case "$pending" in ''|*[!0-9]*) echo "Unreadable pending count: $pending" >&2; exit 1 ;; esac
-          if [ "$pending" -gt 0 ]; then
-            echo "$pending previews are pending: their sources are gated Hugging Face files."
-            echo "::error::HF_TOKEN secret is required: both Hugging Face datasets are gated (manual approval). Add a read token as the repository secret HF_TOKEN."
-            exit 1
-          fi
-          echo "::notice title=No gated previews pending::HF_TOKEN is not configured, and no pending preview needs a gated Hugging Face source."
-
       - name: Capture encoder toolchain provenance
         run: |
           {
@@ -77,14 +54,11 @@ jobs:
             printf 'Runner image: %s %s\n' "$ImageOS" "$ImageVersion"
             ffmpeg -version
             dpkg-query -W -f='${binary:Package}\t${Version}\t${Architecture}\n' ffmpeg 'libx264-*'
-            printf '\nSHA-256 of FFmpeg executable, source indexes, preview status and generators:\n'
+            printf '\nSHA-256 of FFmpeg executable, source index and generator:\n'
             sha256sum "$(command -v ffmpeg)" data/records.json tools/generate-previews.mjs tools/preview-media.mjs
-            sha256sum data/current/records.json previews/current-manifest.json tools/hf-download.mjs tools/current-media.mjs
           } > "$RUNNER_TEMP/preview-toolchain.txt"
 
       - name: Generate late-stage motion previews
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: node tools/generate-previews.mjs --concurrency 6
 
       - name: Generate corresponding recording images

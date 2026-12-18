@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { deriveRecordingSequences, sortRecordsForDisplay, extendVisibleCount } from "../assets/record-sequences.js";
 import { nativeInspectionUrl } from "../assets/native-inspection-links.js";
-import { UI_TEXTS, recordingModeLabel } from "../assets/source-notices.js";
 const revision = "a".repeat(40);
 const label = "2026-10-25.0938.BallpointPen.Ink.Paper.9x12";
 const suffixes = ["01", "02", "03", "03a", "03b", "04", "05", "06", "07", "08", "09"];
@@ -82,11 +81,10 @@ test("dialog keeps literal filename separate from qualified position and uses th
   const app = readFileSync(new URL("../assets/app.js", import.meta.url), "utf8");
   const source = app.slice(app.indexOf("function renderDialog(record)"), app.indexOf("function openRecord(record"));
   const details = deriveRecordingSequences(records, projection(), revision);
-  const nodes = ["dialogRecordId","dialogAnchor","dialogTitle","dialogFilename","dialogHash","dialogSource","dialogSourceTop","dialogNativeInspection","dialogMetadata","previousRecord","nextRecord","dialogPreview","dialogMediaRole","dialogLayerNotice","dialogMediaNotice"];
+  const nodes = ["dialogRecordId","dialogAnchor","dialogTitle","dialogFilename","dialogHash","dialogSource","dialogSourceTop","dialogNativeInspection","dialogMetadata","previousRecord","nextRecord"];
   const elements = Object.fromEntries(nodes.map(n=>[n,{dataset:{}, removeAttribute(name) {delete this[name];}, replaceChildren(...rows) {this.rows=rows;}}]));
-  // These fixture records are historical-layer records with public previews.
-  const state = {filtered: records.slice(2,6), sequenceDetails: details, ready: true, pendingMedia: new Set(), recordLayers: new Map(records.map(r=>[r.recordId,"historical"]))};
-  const api = runInNewContext(source + "\n({renderDialog})", {state,elements,nativeInspectionUrl,UI_TEXTS,recordingModeLabel,markPreviewPending(){},metadataRow:(name,value)=>({name,value}),formatDate:String,formatTime:String,humanizeToken:String,formatDimensions:String,formatDuration:String,relatedRecordings:{open(){}},resetDialogVideo(){},preparePreview(){},renderReference(){}});
+  const state = {filtered: records.slice(2,6), sequenceDetails: details, ready: true};
+  const api = runInNewContext(source + "\n({renderDialog})", {state,elements,nativeInspectionUrl,metadataRow:(name,value)=>({name,value}),formatDate:String,formatTime:String,humanizeToken:String,formatDimensions:String,formatDuration:String,relatedRecordings:{open(){}},resetDialogVideo(){},preparePreview(){},renderReference(){}});
   api.renderDialog(records[3]);
   assert.equal(elements.dialogFilename.textContent, `${label}.Rec03a.mp4`);
   assert.ok(elements.dialogMetadata.rows.some(r=>r.name === "Recording sequence" && /Position 4 of 11.*inferred.*unknown/.test(r.value)));
@@ -105,7 +103,7 @@ test("gallery cards expose the explicit position in visible and accessible label
       return nodes.get(selector);
     }};cards.push(card);return card;
   };
-  const state={ready:true,filtered:records,visibleCount:4,sequenceDetails:deriveRecordingSequences(records,projection(),revision),pendingMedia:new Set(),recordLayers:new Map()};
+  const state={ready:true,filtered:records,visibleCount:4,sequenceDetails:deriveRecordingSequences(records,projection(),revision)};
   const elements={grid:{replaceChildren(){},append(){}},cardTemplate:{content:{firstElementChild:{cloneNode}}},resultCount:{},showMore:{}};
   const api=runInNewContext(source+"\n({renderRecords})",{state,elements,extendVisibleCount,getRecordingPart:()=>null,document:{createDocumentFragment:()=>({append(){}})},formatDate:String,formatTime:String,humanizeToken:String,formatDimensions:String,formatDuration:String,preparePreview(){}});
   api.renderRecords();

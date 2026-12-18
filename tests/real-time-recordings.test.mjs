@@ -4,7 +4,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { parseCsv } from "../tools/parse-csv.mjs";
-import { pageNotices } from "../tools/page-notices.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (p) => readFileSync(new URL(p, root));
@@ -173,7 +172,7 @@ test("published real-time projection retains all five original records and remai
   assert.equal(p.sourceFields.length,24);assert.ok(p.sourceFields.includes("recording_mode"));
   assert.deepEqual(p.records,parseCsv(csv.toString("utf8")).map(({values})=>values));
   assert.deepEqual(JSON.parse(read("data/real-time-recordings.json")),p);
-  assert.equal(read("real-time-recordings.html").toString(),m.buildRealTimePage(p,recordData,null,pageNotices("real-time-recordings.html")));
+  assert.equal(read("real-time-recordings.html").toString(),m.buildRealTimePage(p,recordData));
 });
 test("related-record controller ignores delayed old results and cancellation",async()=>{
   const {m,p}=await projection();const pending=[],states=[];

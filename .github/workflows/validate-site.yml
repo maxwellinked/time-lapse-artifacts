@@ -28,9 +28,6 @@ jobs:
           fi
       - run: node --test tests/*.test.mjs
       - run: node tools/build-native-companions.mjs --check
-      - run: node tools/build-current-index.mjs --check
-      - run: node tools/build-projection-registry.mjs --check
-      - run: node tools/apply-static-notices.mjs --check
       - run: python3 -B tools/test-reference-lookup.py
       - run: python3 -B tools/test-media-name-migration.py
       - run: python3 -B tools/test-additive-projection.py
@@ -48,54 +45,22 @@ jobs:
     timeout-minutes: 10
     env:
       GIT_LFS_SKIP_SMUDGE: "1"
-    # Both Hugging Face datasets are gated. Steps that read them get HF_TOKEN in
-    # step env only, build the Basic-auth value for git in-step, mask it before
-    # use and hand it to git through GIT_CONFIG_* (never argv, files or logs).
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Check approved Hugging Face access
-        id: access
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          if [ -z "${HF_TOKEN:-}" ]; then
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            printf '%s\n' '### Pinned reproduction needs HF_TOKEN' '' 'Both Hugging Face datasets are gated (manual approval), so the pinned sources cannot be fetched without the HF_TOKEN Actions secret. The offline checks run separately in the validate job.' >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::HF_TOKEN secret is required: both Hugging Face datasets are gated (manual approval). Add a read token as the repository secret HF_TOKEN."
-            exit 1
-          fi
-          echo "available=true" >> "$GITHUB_OUTPUT"
       - name: Set isolated source checkout path
-        if: steps.access.outputs.available == 'true'
         run: echo "HF_SOURCE_ROOT=$RUNNER_TEMP/time-lapse-artifacts-source" >> "$GITHUB_ENV"
       - name: Fetch immutable Hugging Face metadata and pointer objects
-        if: steps.access.outputs.available == 'true'
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          basic="$(printf 'hf:%s' "$HF_TOKEN" | base64 -w0)"
-          echo "::add-mask::$basic"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
-          unset HF_TOKEN basic
           git -c core.autocrlf=false init "$HF_SOURCE_ROOT"
           git -C "$HF_SOURCE_ROOT" remote add origin https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts
           git -C "$HF_SOURCE_ROOT" fetch --filter=blob:none --no-tags origin \
             253e2ad859ea93b183110f19b5bbd78fc0bd6289 \
             dcfe6cb22fe20bc6677464875f2333600f32bf64 \
-            12d5713326886bc18669f2a5c571c4fe7ac1fb73 \
-            2ec2ff325edffc171e942148c8123b00940f7a32 \
-            98d913b7e143c6298c6581c9d13ea7239a5350ee
+            12d5713326886bc18669f2a5c571c4fe7ac1fb73
       - name: Fetch accepted recording projection revisions when present
-        if: steps.access.outputs.available == 'true'
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          basic="$(printf 'hf:%s' "$HF_TOKEN" | base64 -w0)"
-          echo "::add-mask::$basic"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
-          unset HF_TOKEN basic
           for receipt in data/source-refresh.json data/confirmed-work-refresh.json; do
             test -f "$receipt" || continue
             revision="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sourceRevision' "$receipt")"
@@ -104,78 +69,22 @@ jobs:
             git -C "$HF_SOURCE_ROOT" fetch --filter=blob:none --no-tags origin "$revision"
           done
       - name: Fetch accepted photograph selection source
-        if: steps.access.outputs.available == 'true'
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          basic="$(printf 'hf:%s' "$HF_TOKEN" | base64 -w0)"
-          echo "::add-mask::$basic"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
-          unset HF_TOKEN basic
           revision="$(node -p 'JSON.parse(require("fs").readFileSync("data/selected-fronts.json", "utf8")).selection_registry.revision')"
           test "${#revision}" -eq 40
           case "$revision" in *[!a-f0-9]*) exit 1 ;; esac
           git -c protocol.version=0 -C "$HF_SOURCE_ROOT" fetch --filter=blob:none --no-tags origin "$revision"
-      - name: Verify the current index against the hash-bound v2.1.1 release
-        if: steps.access.outputs.available == 'true'
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          basic="$(printf 'hf:%s' "$HF_TOKEN" | base64 -w0)"
-          echo "::add-mask::$basic"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
-          unset HF_TOKEN basic
-          inputs="$RUNNER_TEMP/current-index-inputs"; mkdir -p "$inputs"
-          git -C "$HF_SOURCE_ROOT" show 98d913b7e143c6298c6581c9d13ea7239a5350ee:croissant.json > "$inputs/croissant.json"
-          for path in metadata.csv SHA256SUMS SCHEMA.md Work_Identity/works.csv Work_Identity/work_record_links.csv; do
-            git -C "$HF_SOURCE_ROOT" show "2ec2ff325edffc171e942148c8123b00940f7a32:$path" > "$inputs/${path//\//__}"
-          done
-          node tools/build-current-index.mjs --check --croissant "$inputs/croissant.json" --metadata "$inputs/metadata.csv" \
-            --works "$inputs/Work_Identity__works.csv" --links "$inputs/Work_Identity__work_record_links.csv" \
-            --sha256sums "$inputs/SHA256SUMS" --schema "$inputs/SCHEMA.md"
       - name: Check photograph projection and exact retained image identities
-        if: steps.access.outputs.available == 'true'
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          basic="$(printf 'hf:%s' "$HF_TOKEN" | base64 -w0)"
-          echo "::add-mask::$basic"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
-          unset HF_TOKEN basic
-          python3 -B tools/test-photo-selection-reproduction.py -v
-      - name: Install Pillow for the photograph access checks
-        if: steps.access.outputs.available == 'true'
-        run: python3 -m pip install Pillow==12.2.0
+        run: python3 -B tools/test-photo-selection-reproduction.py -v
       - name: Check published work-photograph access against source metadata
-        if: steps.access.outputs.available == 'true'
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          basic="$(printf 'hf:%s' "$HF_TOKEN" | base64 -w0)"
-          echo "::add-mask::$basic"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
-          unset HF_TOKEN basic
+          python3 -m pip install Pillow==12.2.0
           python3 -B tools/build-reviewed-photographs.py --check
           python3 -B tools/build-candidate-photographs.py --check
       - name: Check pinned migration, retained displays and historical evidence
-        if: steps.access.outputs.available == 'true'
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          basic="$(printf 'hf:%s' "$HF_TOKEN" | base64 -w0)"
-          echo "::add-mask::$basic"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
-          unset HF_TOKEN basic
-          python3 -B tools/test-pinned-reproduction.py -v
+        run: python3 -B tools/test-pinned-reproduction.py -v
       - name: Check accepted source ledger path and symlink guards on Linux
-        if: steps.access.outputs.available == 'true'
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          basic="$(printf 'hf:%s' "$HF_TOKEN" | base64 -w0)"
-          echo "::add-mask::$basic"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
-          unset HF_TOKEN basic
           if test -f data/source-refresh.json; then
             receipt=data/source-refresh.json
             if test -f data/confirmed-work-refresh.json; then
@@ -191,51 +100,8 @@ jobs:
             done
             (
               cd "$checkdir"
-              # The fetched Hugging Face test code needs no credentials.
-              unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
               python3 -B -m unittest \
                 tools.test_wall_clock_declarations.WallClockDeclarationTests.test_authoring_rejects_unsafe_output_paths_and_symlinks \
                 tools.test_wall_clock_declarations.WallClockDeclarationTests.test_unsafe_or_mismatched_receipt_fails
             )
           fi
-
-  hf-access:
-    name: Hugging Face access (HF_TOKEN)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Check that HF_TOKEN reads both gated datasets
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          if [ -z "${HF_TOKEN:-}" ]; then
-            echo "::error::HF_TOKEN secret is required: both Hugging Face datasets are gated (manual approval). Add a read token as the repository secret HF_TOKEN."
-            exit 1
-          fi
-          basic="$(printf 'hf:%s' "$HF_TOKEN" | base64 -w0)"
-          echo "::add-mask::$basic"
-          status=0
-          # HTTP downloads use the bearer header, read by curl from stdin (not argv).
-          check_file() {
-            code="$(printf 'Authorization: Bearer %s\n' "$HF_TOKEN" |
-              curl -sS -o /dev/null -I -L --max-time 60 -w '%{http_code}' -H @- "$2" || true)"
-            echo "$1: HTTP $code"
-            if [ "$code" != "200" ]; then status=1; fi
-          }
-          # Hugging Face git over HTTPS accepts Basic auth (hf:<token>), passed through env.
-          check_git() {
-            refs="$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://huggingface.co/.extraheader \
-              GIT_CONFIG_VALUE_0="Authorization: Basic $basic" git ls-remote "$2" 2>/dev/null | wc -l || true)"
-            echo "$1: $refs refs with basic auth"
-            if [ "$refs" -lt 1 ]; then status=1; fi
-          }
-          check_file "source file at v2.1.1 (SCHEMA.md)" \
-            "https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/resolve/2ec2ff325edffc171e942148c8123b00940f7a32/SCHEMA.md"
-          check_file "derived file (inspection v1 manifest)" \
-            "https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts-derived/resolve/29b90be21baf6adbae1e03b3d6e2362ed028053a/artifacts/inspection-v1-2026-10-25/manifest.json"
-          check_git "source git" https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts
-          check_git "derived git" https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts-derived
-          if [ "$status" -ne 0 ]; then
-            echo "::error::HF_TOKEN is set but cannot read both gated datasets. Use a read token from an account with approved access to both."
-          fi
-          exit "$status"

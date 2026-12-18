@@ -1,13 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describeReferenceLink } from "../assets/reference-policy.js";
-import { renderNoticeBlock } from "../assets/source-notices.js";
-import { pageNotices } from "./page-notices.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 const SITE = "https://maxwellinked.github.io/time-lapse-artifacts/";
-const PAGE = "photograph-clarifications.html";
-const NOTICE_ANCHOR = "<h1>Photograph clarification list</h1>";
 export const CLARIFICATION_FILTER_SCRIPT = `
 const rows = [...document.querySelectorAll('article[data-reasons]')];
 const search = document.getElementById('search'), reason = document.getElementById('reason');
@@ -75,16 +71,7 @@ function escape(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 }
 
-// Inserts the rendered source-notice block directly after the page heading,
-// which must occur once. Without notices the page bytes are unchanged.
-function withNotices(html, notices) {
-  if (notices == null) return html;
-  const block = renderNoticeBlock(notices), parts = html.split(NOTICE_ANCHOR);
-  if (parts.length !== 2) throw new Error(`Expected exactly one ${NOTICE_ANCHOR} for the source notices`);
-  return parts[0] + NOTICE_ANCHOR + block + parts[1];
-}
-
-export function buildClarificationPage(payload, lookup, evidence, notices = null) {
+export function buildClarificationPage(payload, lookup, evidence) {
   if (evidence.schemaVersion !== 1 || payload.sourceRevision !== lookup.sourceRevision || evidence.sourceRevision !== lookup.sourceRevision) {
     throw new Error("Photograph clarification snapshot mismatch");
   }
@@ -103,7 +90,7 @@ export function buildClarificationPage(payload, lookup, evidence, notices = null
   ${work.records.length > 1 ? `<details><summary>All ${work.records.length} recording links</summary><ul>${work.records.map((record) => `<li>${recordLink(record)}</li>`).join("")}</ul></details>` : ""}
   ${work.photos.length ? `<details><summary>Existing photograph links and qualifications</summary><ul>${work.photos.map((photo) => `<li><a href="${escape(photo.image.fullResolutionUrl)}">${escape(photo.title)}</a><p>${escape(photo.detail)}</p>${photo.surfaceScope ? `<p>Surface scope: ${escape(photo.surfaceScope)}</p>` : ""}${photo.caution ? `<p>${escape(photo.caution)}</p>` : ""}<code>${escape(photo.image.sha256)}</code></li>`).join("")}</ul></details>` : ""}
 </article>`).join("\n");
-  return withNotices(`<!doctype html>
+  return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Photograph clarification list · Time-Lapse Artifacts</title>
 <style>
@@ -126,14 +113,13 @@ article { border-top:1px solid var(--rule); padding:16px 0; scroll-margin-top:16
 <section aria-label="Drawing and recording reference questions or gaps">${rows}</section>
 <p>Source snapshot: <a href="https://huggingface.co/datasets/maxwellinked/time-lapse-artifacts/tree/${escape(payload.sourceRevision)}"><code>${escape(payload.sourceRevision)}</code></a>. This list describes this browser view of that snapshot; archive evidence and primary-image rules are unchanged.</p>
 </main><script>${CLARIFICATION_FILTER_SCRIPT}</script></body></html>
-`.replace(/[ \t]+$/gm, ""), notices);
+`.replace(/[ \t]+$/gm, "");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const read = (path) => JSON.parse(readFileSync(new URL(path, ROOT), "utf8"));
-  const result = buildClarificationPage(read("data/records.json"), read("data/physical-references.json"), read("data/reference-link-evidence.json"),
-    pageNotices(PAGE));
-  const target = new URL(PAGE, ROOT);
+  const result = buildClarificationPage(read("data/records.json"), read("data/physical-references.json"), read("data/reference-link-evidence.json"));
+  const target = new URL("photograph-clarifications.html", ROOT);
   if (process.argv.includes("--check")) {
     if (readFileSync(target, "utf8") !== result) throw new Error("Photograph clarification list is stale; regenerate it");
     console.log("CHECK PASS: photograph clarification list matches its source snapshot");

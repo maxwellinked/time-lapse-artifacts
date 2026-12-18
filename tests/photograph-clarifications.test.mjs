@@ -4,7 +4,6 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { buildClarificationPage, collectClarifications, clarificationReasons, CLARIFICATION_FILTER_SCRIPT } from "../tools/build-photograph-clarifications.mjs";
 import { getDisplayReference } from "../assets/reference-policy.js";
-import { renderNoticeBlock, stripNoticeBlock } from "../assets/source-notices.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const payload = read("../data/records.json");
@@ -98,16 +97,4 @@ test("search and reason selection compose to locate a drawing or show an honest 
   assert.equal(rows[0].hidden, false); assert.equal(rows[1].hidden, true); assert.equal(count.textContent, "1 entry");
   reason.value = "proposed_match"; filter(); assert.equal(count.textContent, "0 entries");
   search.value = ""; reason.value = ""; filter(); assert.ok(rows.every((row) => !row.hidden));
-});
-
-test("source notices insert directly after the page heading and the default output stays unchanged", () => {
-  const heading = "<h1>Photograph clarification list</h1>";
-  const plain = buildClarificationPage(payload, lookup, evidence);
-  assert.equal(buildClarificationPage(payload, lookup, evidence, null), plain);
-  const kinds = ["historical-source", "gated-access"];
-  const html = buildClarificationPage(payload, lookup, evidence, kinds);
-  assert.equal(html, plain.replace(heading, () => heading + renderNoticeBlock(kinds)));
-  assert.equal(html.split(heading + renderNoticeBlock(kinds)).length, 2);
-  assert.equal(stripNoticeBlock(html), plain);
-  assert.throws(() => buildClarificationPage(payload, lookup, evidence, ["unknown-kind"]), /Unknown source-notice kind/);
 });
