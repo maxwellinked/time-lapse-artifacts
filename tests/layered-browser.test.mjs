@@ -435,7 +435,7 @@ test("index.html states the split license and links the pinned license file", ()
   assert.doesNotMatch(html, /CC BY 4\.0/i);
   const footer = html.slice(html.indexOf('<footer class="site-footer shell">'), html.indexOf("</footer>"));
   assert.ok(footer.includes(sentence));
-  assert.ok(footer.includes("Active construction release. The website is a pinned index snapshot and may\n          be refreshed as documented recordings are added."));
+  assert.ok(footer.includes("Volume I (Historical Time-Lapse Edition — Frozen, 1,438 recordings across 488 works; 2012–2026-11-19). Static presentation snapshot — canonical authority rests in cryptographically verified SHA-256 manifests, pinned Git commits (main 382c31c / derived c3f0d3b; DOI 10.57967/hf/10529), and self-custodied archival mirrors, independent of any single hosting platform."));
 });
 
 test("app.js replaces the old texts and keeps the historical pins and literal anchors", () => {
